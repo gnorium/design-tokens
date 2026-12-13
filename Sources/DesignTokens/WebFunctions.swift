@@ -26,13 +26,19 @@
     customProperty("--traffic-light-red", oklch(l: 0.6776, c: 0.1655, h: 23.38))
     customProperty("--traffic-light-yellow", oklch(l: 0.8509, c: 0.152, h: 91.79))
     customProperty("--traffic-light-green", oklch(l: 0.7399, c: 0.159, h: 143.96))
+    // Light-paper-fixed subtle highlight fills (used with `mix-blend-mode: multiply`
+    // over non-inverted manuscript scans in both light and dark modes).
+    customProperty(
+      "--background-color-violet-subtle-fixed",
+      NamedColors.css(NamedColors.oklch(NamedColors.rgb(NamedColors.subtle("violet", .light)))))
+    customProperty(
+      "--background-color-magenta-subtle-fixed",
+      NamedColors.css(NamedColors.oklch(NamedColors.rgb(NamedColors.subtle("magenta", .light)))))
   }
 
   // MARK: - Color Tokens - Light Mode
   @CSSBuilder
   public func ColorTokensLightModeCSS() -> [CSSOM.CSSRule] {
-    colorScheme(.light).important()
-
     customProperty("--extreme", .black)
     customProperty("--extreme-inverted", .white)
     customProperty("--mix-blend-mode-blend", .multiply)
@@ -41,7 +47,7 @@
   // MARK: - Color Tokens - Dark Mode
   @CSSBuilder
   public func ColorTokensDarkModeCSS() -> [CSSOM.CSSRule] {
-    colorScheme(.dark).important()
+    colorScheme(.dark)
 
     customProperty("--extreme", .white)
     customProperty("--extreme-inverted", .black)
@@ -168,6 +174,10 @@
       if !scheme.isMoreContrast {
         customProperty("--fill-\(name)-subtle", NamedColors.cssP3(NamedColors.subtle(name, scheme)))
       }
+    }
+    if scheme == .light {
+      customProperty("--background-color-violet-subtle-fixed", NamedColors.cssP3(NamedColors.subtle("violet", .light)))
+      customProperty("--background-color-magenta-subtle-fixed", NamedColors.cssP3(NamedColors.subtle("magenta", .light)))
     }
   }
 
