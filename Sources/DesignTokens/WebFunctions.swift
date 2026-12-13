@@ -464,7 +464,7 @@
     customProperty(
       "--font-family-system-sans",
       (
-        "\"-apple-system\"", "\"BlinkMacSystemFont\"", "\"Segoe UI\"", "\"Roboto\"", "\"Inter\"",
+        "-apple-system", "BlinkMacSystemFont", "\"Segoe UI\"", "\"Roboto\"", "\"Inter\"",
         "\"Helvetica\"", "\"Arial\"", CSS.FontFamily.GenericFamily.GenericComplete.sansSerif
       ))
     customProperty(
@@ -498,7 +498,7 @@
       "--font-family-heading-main",
       (
         "\"Linux Libertine\"", "\"Georgia\"", "\"Times\"", "\"Source Serif 4\"",
-        CSS.FontFamily.GenericFamily.GenericComplete.monospace
+        CSS.FontFamily.GenericFamily.GenericComplete.serif
       ))
     customProperty("--font-size-x-small-12", rem(0.75))
     customProperty("--font-size-small-14", rem(0.875))
@@ -708,7 +708,7 @@
         (boxShadowOutsetLargeAround, boxShadowColorAlphaBase)
       ))
     customProperty("--accent-color-base", glyphBlue)
-    customProperty("--position-offset-border-width-base", "-\(borderWidthBase)")
+    customProperty("--position-offset-border-width-base", calc(borderWidthBase * -1))
     customProperty("--spacing-horizontal-button", calc(spacing12 - borderWidthBase))
     customProperty("--spacing-horizontal-button-icon-only", calc(spacing6 - borderWidthBase))
     customProperty("--spacing-horizontal-button-small-icon-only", calc(spacing2 - borderWidthBase))
