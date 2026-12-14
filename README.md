@@ -83,9 +83,9 @@ Each color is a Display P3 color: its hue kept, the most chroma P3 allows, at th
 Each name gives three things:
 - **Color:** `--glyph-{name}` / `--color-{name}`. Links (`--color-link`) and syntax colors use these; there is no separate text set.
 - **Solid fill:** the same color, `--fill-{name}` / `--background-color-{name}`.
-- **Subtle fill:** in the default schemes, the color at 20% over the page (`NamedColors.subtleShare`), mixed in gamma-encoded Display P3 and precomputed (`NamedColors.subtle`): its P3 value as `oklch()`, its sRGB value the clip; no runtime `color-mix`. In the increased-contrast schemes, it is the hue's lightness nearest the color's at which base text reads at 7:1.
+- **Subtle fill:** mixed toward the page in gamma-encoded Display P3 at the share whose Display P3 APCA SAPC against the page matches Neutral Fill 2 (`--fill-tertiary`, ~8.5 SAPC; `NamedColors.subtle`), mirrored identically between light and dark and kept unchanged in increased contrast (matching the neutral ramp so every text step gains contrast). Precomputed in P3 with its sRGB clip as fallback. Subtle hover and active states step toward the hue's own fill (`94%` / `88%` in Oklab), keeping chroma pure and `--color-subtle` ≥ 4.5:1 (AA) in standard light and ≥ 7:1 (AAA) in dark and increased contrast.
 
-Hover and active states mix toward the scheme's extreme in Oklab. Tokens are written as `oklch()`, so transitions interpolate in Oklab.
+Solid hover and active states mix toward the scheme's extreme in Oklab. Tokens are written as `oklch()`, so transitions interpolate in Oklab.
 
 ### Labels on solid fills
 

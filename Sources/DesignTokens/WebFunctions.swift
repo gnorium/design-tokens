@@ -138,9 +138,9 @@
   /// as the sRGB clips of their P3 colors; gray achromatic): each name's color and solid
   /// fill (`--glyph-{name}`, `--fill-{name}`; gray's `--gray-glyph`,
   /// `--gray-fill`) and its subtle fill (`--fill-{name}-subtle`,
-  /// `--gray-fill-subtle`)—in the default schemes the color at 20% over
-  /// the page, precomputed (`NamedColors.subtle`; no runtime color-mix), in
-  /// the increased-contrast ones solved to carry base text at 7:1.
+  /// `--gray-fill-subtle`)—precomputed in Display P3 to match Neutral Fill 2's
+  /// APCA SAPC (`NamedColors.subtle`), mirrored between light and dark and kept
+  /// unchanged in increased contrast.
   @CSSBuilder
   public func NamedColorTokensCSS(_ scheme: NamedColors.Scheme) -> [CSSOM.CSSRule] {
     for name in NamedColors.names {
@@ -152,28 +152,21 @@
       customProperty(fillName, color)
       customProperty(
         "\(fillName)-subtle",
-        scheme.isMoreContrast
-          ? NamedColors.css(NamedColors.moreContrastSubtle(name, scheme))
-          // The color at 20% over the page, precomputed in P3; here its clip.
-          : NamedColors.css(NamedColors.oklch(NamedColors.rgb(NamedColors.subtle(name, scheme)))))
+        NamedColors.css(NamedColors.oklch(NamedColors.rgb(NamedColors.subtle(name, scheme)))))
     }
   }
 
   /// A scheme's named colors in Display P3 (user, 2026-10-14), for
   /// `@media (color-gamut: p3)` after `NamedColorTokensCSS`, whose values
-  /// are their sRGB clips: each hue's color and solid fill as its P3 value
-  /// (`NamedColors.cssP3`), and in the default schemes its subtle fill's
-  /// (`NamedColors.subtle`). Gray and the increased-contrast subtle fills (surfaces solved
-  /// for base text at 7:1) keep their sRGB values.
+  /// are their sRGB clips: each hue's color, solid fill (`NamedColors.cssP3`),
+  /// and subtle fill (`NamedColors.subtle`). Gray keeps its achromatic sRGB value.
   @CSSBuilder
   public func NamedColorTokensP3CSS(_ scheme: NamedColors.Scheme) -> [CSSOM.CSSRule] {
     for name in NamedColors.hueNames {
       let color = NamedColors.cssP3(name, scheme)!
       customProperty("--glyph-\(name)", color)
       customProperty("--fill-\(name)", color)
-      if !scheme.isMoreContrast {
-        customProperty("--fill-\(name)-subtle", NamedColors.cssP3(NamedColors.subtle(name, scheme)))
-      }
+      customProperty("--fill-\(name)-subtle", NamedColors.cssP3(NamedColors.subtle(name, scheme)))
     }
     if scheme == .light {
       customProperty("--background-color-violet-subtle-fixed", NamedColors.cssP3(NamedColors.subtle("violet", .light)))
@@ -751,6 +744,7 @@
       let fill = name == "gray" ? "var(--gray-fill)" : "var(--fill-\(name))"
       let subtle = name == "gray" ? "var(--gray-fill-subtle)" : "var(--fill-\(name)-subtle)"
       let mix = { (color: String, share: Int) in "color-mix(in oklab, \(color) \(share)%, var(--extreme))" }
+      let subtleMix = { (share: Int) in "color-mix(in oklab, \(subtle) \(share)%, \(fill))" }
       customProperty("--color-\(name)", glyph)
       customProperty("--color-\(name)-hover", mix(glyph, 80))
       customProperty("--color-\(name)-active", mix(glyph, 65))
@@ -760,8 +754,8 @@
       customProperty("--background-color-\(name)-active", mix(fill, 70))
       customProperty("--background-color-\(name)-focus", fill)
       customProperty("--background-color-\(name)-subtle", subtle)
-      customProperty("--background-color-\(name)-subtle-hover", mix(subtle, 92))
-      customProperty("--background-color-\(name)-subtle-active", mix(subtle, 84))
+      customProperty("--background-color-\(name)-subtle-hover", subtleMix(94))
+      customProperty("--background-color-\(name)-subtle-active", subtleMix(88))
       customProperty("--border-color-\(name)", fill)
       customProperty("--border-color-\(name)-hover", mix(fill, 85))
       customProperty("--border-color-\(name)-active", mix(fill, 70))

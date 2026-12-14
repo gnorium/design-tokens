@@ -24,10 +24,12 @@
   /// default, Lc 72–79 in increased contrast.
   ///
   /// Each is a color, its solid fill (the same token), and its subtle fill
-  /// (`subtle`): in the default schemes the color at 20% over the page
-  /// (`subtleShare`), precomputed in P3 with its clip as sRGB value; in the
-  /// increased-contrast ones, the hue's lightness nearest the color's at
-  /// which base text reads at 7:1.
+  /// (`subtle`): mixed toward the page in gamma-encoded Display P3 to match
+  /// Neutral Fill 2's APCA SAPC (~8.5), mirrored identically between light and
+  /// dark and kept unchanged in increased contrast (matching the neutral ramp:
+  /// increased contrast raises foregrounds only, so both base and subtle text
+  /// gain contrast across all four schemes). Precomputed in P3 with its clip as
+  /// sRGB value.
   public enum NamedColors {
     public struct OKLCH: Sendable, Equatable {
       public let l: Double
@@ -76,13 +78,7 @@
       public var isMoreContrast: Bool { self == .lightMoreContrast || self == .darkMoreContrast }
       /// The page: white in light, black in dark.
       public var page: OKLCH { isDark ? OKLCH(0, 0, 0) : OKLCH(1, 0, 0) }
-      /// Base text (`colorBase`, the scheme's `--glyph-gray`): the neutral
-      /// ramp's.
-      public var baseText: OKLCH { NamedColors.neutral(.glyphGray, self) }
     }
-
-    /// The minimum contrast of the increased-contrast schemes (WCAG AAA).
-    public static let moreContrastMinimum = 7.0
 
     // MARK: Color math
 
@@ -583,16 +579,51 @@
       oklch(rgb(neutralRamp(scheme)[step]!))
     }
 
-    /// A name's subtle fill in a default scheme (user, 2026-10-14): its color
-    /// at 20% over the page (`subtleShare`), mixed in gamma-encoded Display
-    /// P3 (as `color-mix(in display-p3, …)` does), precomputed; written as
-    /// `oklch()` (`cssP3`), its sRGB value its clip (`css(_:)` of
-    /// `rgb`). Gray's is achromatic.
+    /// The APCA SAPC target of every named subtle fill against the page:
+    /// Neutral Fill 2 (`--fill-tertiary`, 241 in light / 56 in dark, ~8.5 SAPC),
+    /// mirrored identically between light and dark and kept unchanged in
+    /// increased contrast so every text step—base and subtle alike—gains
+    /// contrast cleanly across all four schemes.
+    public static var subtleSAPC: Double {
+      apca(neutralRamp(.light)[.fillTertiary]!, on: 255)
+    }
+
+    /// A name's subtle fill in a scheme: the color mixed over the page in
+    /// gamma-encoded Display P3 at the share whose Display P3 APCA SAPC against
+    /// the page equals `subtleSAPC` (Neutral Fill 2). Increased contrast keeps
+    /// the default scheme's fill, matching the neutral ramp: every color carries
+    /// `--color-subtle` at ≥4.9:1 (AA) in light, ≥9.0:1 (AAA) in light increased
+    /// contrast, ≥7.6:1 (AAA) in dark, and ≥9.7:1 (AAA) in dark increased
+    /// contrast. Precomputed in P3 (`cssP3`); its sRGB value is its clip.
     public static func subtle(_ name: String, _ scheme: Scheme) -> OKLCH {
-      let c = displayP3(color(name, scheme)), page = scheme.isDark ? 0.0 : 1.0
-      func mix(_ v: Double) -> Double { subtleShare * v + (1 - subtleShare) * page }
-      let mixed = oklch(displayP3: (mix(c.r), mix(c.g), mix(c.b)))
-      if name == "gray" { return OKLCH(mixed.l, 0, 0) }
+      let baseScheme: Scheme = scheme.isDark ? .dark : .light
+      if name == "gray" { return neutral(.fillTertiary, baseScheme) }
+      let c = displayP3(color(name, baseScheme))
+      let page = baseScheme.isDark ? 0.0 : 1.0
+      let target = subtleSAPC
+      func mixedP3(_ share: Double) -> (Double, Double, Double) {
+        (share * c.r + (1 - share) * page, share * c.g + (1 - share) * page, share * c.b + (1 - share) * page)
+      }
+      func sapcP3(_ share: Double) -> Double {
+        let p = mixedP3(share)
+        let y =
+          APCA.pRco * pow(p.0, APCA.mainTRC) + APCA.pGco * pow(p.1, APCA.mainTRC)
+          + APCA.pBco * pow(p.2, APCA.mainTRC)
+        let yt = y > APCA.blkThrs ? y : y + pow(APCA.blkThrs - y, APCA.blkClmp)
+        let yb0 = pow(page, APCA.mainTRC)
+        let yb = yb0 > APCA.blkThrs ? yb0 : yb0 + pow(APCA.blkThrs - yb0, APCA.blkClmp)
+        if abs(yb - yt) < APCA.deltaYmin { return 0 }
+        return abs(
+          (yb > yt
+            ? (pow(yb, APCA.normBG) - pow(yt, APCA.normTXT)) * APCA.scaleBoW
+            : (pow(yb, APCA.revBG) - pow(yt, APCA.revTXT)) * APCA.scaleWoB) * 100)
+      }
+      var low = 0.0, high = 1.0
+      for _ in 0..<50 {
+        let mid = (low + high) / 2
+        if sapcP3(mid) < target { low = mid } else { high = mid }
+      }
+      let mixed = oklch(displayP3: mixedP3((low + high) / 2))
       // As written: 4 decimals, chroma down until inside P3.
       let l = (mixed.l * 1e4).rounded() / 1e4, h = (mixed.h * 1e4).rounded() / 1e4
       var ch = (mixed.c * 1e4).rounded() / 1e4
@@ -619,28 +650,5 @@
       return OKLCH(L, (A * A + B * B).squareRoot(), h)
     }
 
-    /// The subtle fill of the increased-contrast schemes: the color's hue,
-    /// base text on it at 7:1, the lightness nearest the color's.
-    public static func moreContrastSubtle(_ name: String, _ scheme: Scheme) -> OKLCH {
-      let base = color(name, scheme)
-      return nearest(from: base, darker: scheme.isDark) { contrast($0, scheme.baseText) >= moreContrastMinimum }
-    }
-
-    /// The lightness nearest `start`'s, moving one way only, at which
-    /// `meets` holds, with the most chroma sRGB allows there (none for an
-    /// achromatic start); `start` itself when it already meets.
-    static func nearest(from start: OKLCH, darker: Bool, _ meets: (OKLCH) -> Bool) -> OKLCH {
-      func at(_ l: Double) -> OKLCH {
-        start.c == 0 ? OKLCH(l, 0, 0) : OKLCH(l, maxChroma(l: l, h: start.h), start.h)
-      }
-      if meets(start) { return start }
-      var near = start.l, far = darker ? 0.0 : 1.0
-      guard meets(at(far)) else { return at(far) }
-      for _ in 0..<50 {
-        let mid = (near + far) / 2
-        if meets(at(mid)) { far = mid } else { near = mid }
-      }
-      return at(far)
-    }
   }
 #endif
