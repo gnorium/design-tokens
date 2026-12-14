@@ -34,6 +34,12 @@
     customProperty(
       "--background-color-magenta-subtle-fixed",
       NamedColors.css(NamedColors.oklch(NamedColors.rgb(NamedColors.subtle("magenta", .light)))))
+    customProperty(
+      "--background-color-yellow-subtle-fixed",
+      NamedColors.css(NamedColors.oklch(NamedColors.rgb(NamedColors.subtle("yellow", .light)))))
+    customProperty(
+      "--background-color-yellow-fixed",
+      NamedColors.css("yellow", .light))
   }
 
   // MARK: - Color Tokens - Light Mode
@@ -171,6 +177,8 @@
     if scheme == .light {
       customProperty("--background-color-violet-subtle-fixed", NamedColors.cssP3(NamedColors.subtle("violet", .light)))
       customProperty("--background-color-magenta-subtle-fixed", NamedColors.cssP3(NamedColors.subtle("magenta", .light)))
+      customProperty("--background-color-yellow-subtle-fixed", NamedColors.cssP3(NamedColors.subtle("yellow", .light)))
+      customProperty("--background-color-yellow-fixed", NamedColors.cssP3("yellow", .light)!)
     }
   }
 
