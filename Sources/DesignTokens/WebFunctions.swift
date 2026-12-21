@@ -528,8 +528,6 @@
     customProperty("--text-overflow-ellipsis", .ellipsis)
     customProperty("--tab-size-base", 4)
     customProperty("--transform-checkbox-tick-checked", rotate(deg(45)))
-    customProperty("--transform-rotating-sector-start", rotate(deg(-45)))
-    customProperty("--transform-rotating-sector-end", rotate(deg(315)))
     customProperty("--transition-duration-base", ms(100))
     customProperty("--transition-duration-medium", ms(250))
     customProperty(

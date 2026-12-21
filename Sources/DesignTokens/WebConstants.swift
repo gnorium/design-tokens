@@ -290,10 +290,6 @@ public let textOverflowEllipsis: CSS.TextOverflow = `var`("--text-overflow-ellip
 public let tabSizeBase: CSS.Number = `var`("--tab-size-base")
 public let transformCheckboxTickChecked: CSS.TransformFunction = `var`(
   "--transform-checkbox-tick-checked")
-public let transformRotatingSectorStart: CSS.TransformFunction = `var`(
-  "--transform-rotating-sector-start")
-public let transformRotatingSectorEnd: CSS.TransformFunction = `var`(
-  "--transform-rotating-sector-end")
 public let transitionDurationBase: CSS.Time = `var`("--transition-duration-base")
 public let transitionDurationMedium: CSS.Time = `var`("--transition-duration-medium")
 public let transitionPropertyBase: CSS.SingleTransitionProperty = `var`("--transition-property-base")
