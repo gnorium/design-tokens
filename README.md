@@ -36,7 +36,7 @@ The ramp is achromatic grays (`NamedColors.Neutral`, `neutralRamp`, emitted by `
 | Base border | `--border` | Control outlines | 148 | 89 | 172 | 218 |
 | Disabled text | `--glyph-gray-quaternary` | `--color-disabled` | 127 | 78 | 190 | 226 |
 | Placeholder | `--glyph-gray-tertiary` | `--color-placeholder` | 105 | 66 | 207 | 233 |
-| Subtle text | `--glyph-gray-secondary` | `--color-subtle` | 74 | 50 | 228 | 242 |
+| Subtle text | `--glyph-gray-secondary` | `--color-subtle` | 104 | 65 | 208 | 234 |
 | Base text | `--glyph-gray` | `--color-base` | 21 | 15 | 251 | 251 |
 
 1. **Fills.** There are five steps, evenly spaced in APCA from the page. A step is a third of the APCA of the 3:1 gray laid at `opacity-low` over white, which makes that gray fill 3. Fills don't change with increased contrast.

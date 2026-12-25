@@ -38,17 +38,161 @@
       public init(_ l: Double, _ c: Double, _ h: Double) { self.l = l; self.c = c; self.h = h }
     }
 
+    /// The twelve chromatic hues, 30° apart in OKLCH starting from pure red.
+    public enum Hue: String, CaseIterable, Sendable {
+      case red, orange, yellow, lime, green, mint, cyan, blue, indigo, violet, magenta, pink
+
+      public var index: Int {
+        switch self {
+        case .red: return 0
+        case .orange: return 1
+        case .yellow: return 2
+        case .lime: return 3
+        case .green: return 4
+        case .mint: return 5
+        case .cyan: return 6
+        case .blue: return 7
+        case .indigo: return 8
+        case .violet: return 9
+        case .magenta: return 10
+        case .pink: return 11
+        }
+      }
+
+      public var name: Name {
+        switch self {
+        case .red: return .red
+        case .orange: return .orange
+        case .yellow: return .yellow
+        case .lime: return .lime
+        case .green: return .green
+        case .mint: return .mint
+        case .cyan: return .cyan
+        case .blue: return .blue
+        case .indigo: return .indigo
+        case .violet: return .violet
+        case .magenta: return .magenta
+        case .pink: return .pink
+        }
+      }
+    }
+
+    /// Closed palette name covering the twelve chromatic hues and achromatic gray.
+    public enum Name: String, CaseIterable, Sendable {
+      case red, orange, yellow, lime, green, mint, cyan, blue, indigo, violet, magenta, pink, gray
+
+      public var hue: Hue? {
+        switch self {
+        case .red: return .red
+        case .orange: return .orange
+        case .yellow: return .yellow
+        case .lime: return .lime
+        case .green: return .green
+        case .mint: return .mint
+        case .cyan: return .cyan
+        case .blue: return .blue
+        case .indigo: return .indigo
+        case .violet: return .violet
+        case .magenta: return .magenta
+        case .pink: return .pink
+        case .gray: return nil
+        }
+      }
+    }
+
+    private struct SchemeTable<Value: Sendable>: Sendable {
+      let light: Value
+      let lightMoreContrast: Value
+      let dark: Value
+      let darkMoreContrast: Value
+
+      init(_ build: (Scheme) -> Value) {
+        light = build(.light)
+        lightMoreContrast = build(.lightMoreContrast)
+        dark = build(.dark)
+        darkMoreContrast = build(.darkMoreContrast)
+      }
+
+      subscript(_ scheme: Scheme) -> Value {
+        switch scheme {
+        case .light: return light
+        case .lightMoreContrast: return lightMoreContrast
+        case .dark: return dark
+        case .darkMoreContrast: return darkMoreContrast
+        }
+      }
+    }
+
+    private struct PaletteTable<Value: Sendable>: Sendable {
+      let red: Value
+      let orange: Value
+      let yellow: Value
+      let lime: Value
+      let green: Value
+      let mint: Value
+      let cyan: Value
+      let blue: Value
+      let indigo: Value
+      let violet: Value
+      let magenta: Value
+      let pink: Value
+      let gray: Value
+
+      init(_ build: (Name) -> Value) {
+        red = build(.red)
+        orange = build(.orange)
+        yellow = build(.yellow)
+        lime = build(.lime)
+        green = build(.green)
+        mint = build(.mint)
+        cyan = build(.cyan)
+        blue = build(.blue)
+        indigo = build(.indigo)
+        violet = build(.violet)
+        magenta = build(.magenta)
+        pink = build(.pink)
+        gray = build(.gray)
+      }
+
+      subscript(_ name: Name) -> Value {
+        switch name {
+        case .red: return red
+        case .orange: return orange
+        case .yellow: return yellow
+        case .lime: return lime
+        case .green: return green
+        case .mint: return mint
+        case .cyan: return cyan
+        case .blue: return blue
+        case .indigo: return indigo
+        case .violet: return violet
+        case .magenta: return magenta
+        case .pink: return pink
+        case .gray: return gray
+        }
+      }
+    }
+
     /// The names, one word each, in hue order from red (user, 2026-10-11).
-    public static let hueNames = [
-      "red", "orange", "yellow", "lime", "green", "mint", "cyan", "blue", "indigo", "violet", "magenta", "pink",
-    ]
+    public static let hueNames = Hue.allCases.map(\.rawValue)
 
     /// Pure red's OKLCH hue, where the twelve start.
     public static var redHue: Double { oklch((255, 0, 0)).h }
 
-    /// A name's OKLCH hue: red's, and every 30° on.
+    /// A typed hue's OKLCH angle: red's, and every 30° on.
+    public static func hue(_ hue: Hue) -> Double {
+      (redHue + 30 * Double(hue.index)).truncatingRemainder(dividingBy: 360)
+    }
+
+    /// Failable lookup of a hue name's OKLCH angle.
+    public static func hue(named name: String) -> Double? {
+      guard let parsed = Hue(rawValue: name) else { return nil }
+      return hue(parsed)
+    }
+
+    /// A name's OKLCH hue: red's, and every 30° on (0 for unknown names).
     public static func hue(_ name: String) -> Double {
-      (redHue + 30 * Double(hueNames.firstIndex(of: name)!)).truncatingRemainder(dividingBy: 360)
+      hue(named: name) ?? 0
     }
 
     /// OKLCH of an 8-bit sRGB color.
@@ -70,7 +214,7 @@
     }
 
     /// Every name the tokens carry, in order.
-    public static var names: [String] { hueNames + ["gray"] }
+    public static var names: [String] { Name.allCases.map(\.rawValue) }
 
     public enum Scheme: String, CaseIterable, Sendable {
       case light, lightMoreContrast, dark, darkMoreContrast
@@ -149,13 +293,13 @@
     /// Their level in increased contrast: Lc 75, APCA's minimum for body text.
     public static let namedLcMoreContrast = 75.0
 
-    /// A hue's color at an APCA contrast (|SAPC|, Lc plus its 2.7 offset)
+    /// A palette name's color at an APCA contrast (|SAPC|, Lc plus its 2.7 offset)
     /// with a gray page: its hue, the most chroma Display P3 allows, at the
     /// lightness where its contrast—by APCA's Display P3 luminance—is the
     /// target; found by bisection, then as written (`cssP3`).
-    public static func color(_ name: String, apca target: Double, on page: Int) -> OKLCH {
-      if name == "gray" { return namedGray(apca: target, on: page) }
-      let h = hue(name)
+    public static func color(_ name: Name, apca target: Double, on page: Int) -> OKLCH {
+      guard let paletteHue = name.hue else { return namedGray(apca: target, on: page) }
+      let h = hue(paletteHue)
       func at(_ l: Double) -> OKLCH { OKLCH(l, maxChromaP3(l: l, h: h), h) }
       var low = 0.0, high = 1.0
       for _ in 0..<60 {
@@ -168,6 +312,18 @@
         }
       }
       return written(at((low + high) / 2))
+    }
+
+    /// Failable lookup of a hue's color at an APCA contrast on a gray page.
+    public static func color(named name: String, apca target: Double, on page: Int) -> OKLCH? {
+      guard let paletteName = Name(rawValue: name) else { return nil }
+      return color(paletteName, apca: target, on: page)
+    }
+
+    /// A hue's color at an APCA contrast (|SAPC|, Lc plus its 2.7 offset)
+    /// with a gray page; unknown names resolve safely to gray.
+    public static func color(_ name: String, apca target: Double, on page: Int) -> OKLCH {
+      color(Name(rawValue: name) ?? .gray, apca: target, on: page)
     }
 
     /// Gray, achromatic and so the same in sRGB and P3: the lightness at
@@ -188,20 +344,40 @@
     }
 
     /// Every name's color in every scheme, computed once.
-    static let colors: [Scheme: [String: OKLCH]] = Dictionary(
-      uniqueKeysWithValues: Scheme.allCases.map { scheme in
-        let page = scheme.isDark ? 0 : 255
-        let target = (scheme.isMoreContrast ? namedLcMoreContrast : namedLc) + APCA.loBoWoffset * 100
-        return (scheme, Dictionary(uniqueKeysWithValues: names.map { ($0, color($0, apca: target, on: page)) }))
-      })
+    private static let colors = SchemeTable<PaletteTable<OKLCH>> { scheme in
+      let page = scheme.isDark ? 0 : 255
+      let target = (scheme.isMoreContrast ? namedLcMoreContrast : namedLc) + APCA.loBoWoffset * 100
+      return PaletteTable { name in color(name, apca: target, on: page) }
+    }
+
+    /// The color of a typed palette name in a scheme (user, 2026-10-14: P3 is
+    /// the definition): at Lc 60 against the page, Lc 75 in increased contrast,
+    /// in Display P3.
+    public static func color(_ name: Name, _ scheme: Scheme) -> OKLCH {
+      colors[scheme][name]
+    }
+
+    /// Failable lookup of a named color in a scheme.
+    public static func color(named name: String, _ scheme: Scheme) -> OKLCH? {
+      guard let paletteName = Name(rawValue: name) else { return nil }
+      return color(paletteName, scheme)
+    }
 
     /// The color of a name in a scheme (user, 2026-10-14: P3 is the
-    /// definition): at Lc 60 against the page, Lc 75 in increased contrast,
-    /// in Display P3. Its sRGB value is its clip (`clipHex`), whose contrast
-    /// drifts from the level: Lc 56–64 by default, Lc 72–79 in increased
-    /// contrast.
+    /// definition); unknown names resolve safely to gray.
     public static func color(_ name: String, _ scheme: Scheme) -> OKLCH {
-      colors[scheme]![name]!
+      color(Name(rawValue: name) ?? .gray, scheme)
+    }
+
+    /// A typed palette name's sRGB token value as `oklch()`.
+    public static func css(_ name: Name, _ scheme: Scheme) -> String {
+      css(oklch(rgb(color(name, scheme))))
+    }
+
+    /// Failable lookup of a name's sRGB token value.
+    public static func css(named name: String, _ scheme: Scheme) -> String? {
+      guard let paletteName = Name(rawValue: name) else { return nil }
+      return css(paletteName, scheme)
     }
 
     /// A name's sRGB token value (user, 2026-10-14): not solved for its Lc
@@ -210,12 +386,40 @@
     /// gray, achromatic, as its gray. The P3 value overrides it under
     /// `@media (color-gamut: p3)` (`cssP3(_:_:)`).
     public static func css(_ name: String, _ scheme: Scheme) -> String {
-      css(oklch(rgb(color(name, scheme))))
+      css(Name(rawValue: name) ?? .gray, scheme)
     }
 
-    /// A name's P3 token value, `oklch(L C h)` as written; nil for gray.
+    /// A chromatic hue's P3 token value, `oklch(L C h)` as written.
+    public static func cssP3(hue: Hue, _ scheme: Scheme) -> String {
+      cssP3(color(hue.name, scheme))
+    }
+
+    /// A typed palette name's P3 token value, `oklch(L C h)` as written; nil for gray.
+    public static func cssP3(_ name: Name, _ scheme: Scheme) -> String? {
+      guard let paletteHue = name.hue else { return nil }
+      return cssP3(hue: paletteHue, scheme)
+    }
+
+    /// Failable lookup of a name's P3 token value; nil for gray or unknown names.
+    public static func cssP3(named name: String, _ scheme: Scheme) -> String? {
+      guard let paletteName = Name(rawValue: name) else { return nil }
+      return cssP3(paletteName, scheme)
+    }
+
+    /// A name's P3 token value, `oklch(L C h)` as written; nil for gray or unknown names.
     public static func cssP3(_ name: String, _ scheme: Scheme) -> String? {
-      name == "gray" ? nil : cssP3(color(name, scheme))
+      cssP3(named: name, scheme)
+    }
+
+    /// The sRGB clip of a typed palette name in a scheme.
+    public static func clipHex(_ name: Name, _ scheme: Scheme) -> String {
+      hex(color(name, scheme))
+    }
+
+    /// Failable lookup of a name's sRGB clip hex.
+    public static func clipHex(named name: String, _ scheme: Scheme) -> String? {
+      guard let paletteName = Name(rawValue: name) else { return nil }
+      return clipHex(paletteName, scheme)
     }
 
     /// The sRGB clip of a name in a scheme (user, 2026-10-14), for what
@@ -224,7 +428,7 @@
     /// [0, 1] (relative-colorimetric clipping, as Chrome and Safari draw it
     /// on an sRGB screen), encoded to 8 bits.
     public static func clipHex(_ name: String, _ scheme: Scheme) -> String {
-      hex(color(name, scheme))
+      clipHex(Name(rawValue: name) ?? .gray, scheme)
     }
 
     /// Any in-sRGB color written as `oklch(L C h)`, so browsers interpolate
@@ -486,7 +690,16 @@
 
     /// The gray nearest a |SAPC| against a page.
     static func gray(apca target: Double, on page: Int) -> Int {
-      (0...255).min { abs(apca($0, on: page) - target) < abs(apca($1, on: page) - target) }!
+      var best = 0
+      var bestDiff = abs(apca(0, on: page) - target)
+      for v in 1...255 {
+        let diff = abs(apca(v, on: page) - target)
+        if diff < bestDiff {
+          best = v
+          bestDiff = diff
+        }
+      }
+      return best
     }
 
     /// The gray nearest a WCAG 2 ratio against a background without falling
@@ -497,32 +710,89 @@
       return meeting.min { wcag($0, background) < wcag($1, background) } ?? (darker ? 0 : 255)
     }
 
+    private struct NeutralTable: Sendable {
+      let fillSecondary: Int
+      let fillTertiary: Int
+      let fillGrayQuaternary: Int
+      let fillQuaternary: Int
+      let fillGrayTertiary: Int
+      let borderSecondary: Int
+      let border: Int
+      let glyphGrayQuaternary: Int
+      let glyphGrayTertiary: Int
+      let glyphGraySecondary: Int
+      let glyphGray: Int
+
+      subscript(_ step: Neutral) -> Int {
+        switch step {
+        case .fillSecondary: return fillSecondary
+        case .fillTertiary: return fillTertiary
+        case .fillGrayQuaternary: return fillGrayQuaternary
+        case .fillQuaternary: return fillQuaternary
+        case .fillGrayTertiary: return fillGrayTertiary
+        case .borderSecondary: return borderSecondary
+        case .border: return border
+        case .glyphGrayQuaternary: return glyphGrayQuaternary
+        case .glyphGrayTertiary: return glyphGrayTertiary
+        case .glyphGraySecondary: return glyphGraySecondary
+        case .glyphGray: return glyphGray
+        }
+      }
+
+      var dictionary: [Neutral: Int] {
+        [
+          .fillSecondary: fillSecondary,
+          .fillTertiary: fillTertiary,
+          .fillGrayQuaternary: fillGrayQuaternary,
+          .fillQuaternary: fillQuaternary,
+          .fillGrayTertiary: fillGrayTertiary,
+          .borderSecondary: borderSecondary,
+          .border: border,
+          .glyphGrayQuaternary: glyphGrayQuaternary,
+          .glyphGrayTertiary: glyphGrayTertiary,
+          .glyphGraySecondary: glyphGraySecondary,
+          .glyphGray: glyphGray,
+        ]
+      }
+    }
+
     /// The whole ramp in each scheme, as grays, computed once.
-    static let neutralRamps: [Scheme: [Neutral: Int]] = Dictionary(
-      uniqueKeysWithValues: Scheme.allCases.map { ($0, computeNeutralRamp($0)) })
+    private static let neutralRamps = SchemeTable<NeutralTable> { computeNeutralRamp($0) }
 
     /// The whole ramp in a scheme, as grays.
-    public static func neutralRamp(_ scheme: Scheme) -> [Neutral: Int] { neutralRamps[scheme]! }
+    public static func neutralRamp(_ scheme: Scheme) -> [Neutral: Int] { neutralRamps[scheme].dictionary }
 
     /// A faint editor band is a surface, not text. Mirror its light fill's
     /// luminance contrast on black; SAPC's near-black soft clamp overstates
     /// the dark fill at this very low contrast.
     public static func currentLineGray(_ scheme: Scheme) -> Int {
-      let light = neutralRamp(.light)[.fillSecondary]!
+      let light = neutralRamps[.light].fillSecondary
       guard scheme.isDark else { return light }
       let target = wcag(light, 255)
-      return (0...255).min { abs(wcag($0, 0) - target) < abs(wcag($1, 0) - target) }!
+      var best = 0
+      var bestDiff = abs(wcag(0, 0) - target)
+      for v in 1...255 {
+        let diff = abs(wcag(v, 0) - target)
+        if diff < bestDiff {
+          best = v
+          bestDiff = diff
+        }
+      }
+      return best
     }
 
-    static func computeNeutralRamp(_ scheme: Scheme) -> [Neutral: Int] {
+    private static func computeNeutralRamp(_ scheme: Scheme) -> NeutralTable {
       let white: Int = 255, black: Int = 0
       let page: Int = scheme.isDark ? black : white
       // Fills: steps of a third of the neutral subtle fill's APCA in light.
       let gray3 = gray(wcag: 3, on: white, darker: true)
       let subtle = Int((subtleShare * Double(gray3) + (1 - subtleShare) * 255).rounded())
       let step = apca(subtle, on: white) / 3
-      var ramp: [Neutral: Int] = [:]
-      for n in Neutral.allCases { if let k = n.fillStep { ramp[n] = gray(apca: Double(k) * step, on: page) } }
+      let fillSecondary = gray(apca: 1 * step, on: page)
+      let fillTertiary = gray(apca: 2 * step, on: page)
+      let fillGrayQuaternary = gray(apca: 3 * step, on: page)
+      let fillQuaternary = gray(apca: 4 * step, on: page)
+      let fillGrayTertiary = gray(apca: 5 * step, on: page)
       let lightFill3 = gray(apca: 3 * step, on: white)
       // The foreground, by one rule in every scheme, built on white and
       // mirrored to dark by equal APCA: the base border at 3:1's APCA by
@@ -533,12 +803,13 @@
       // base text 18.12:1).
       let lightTop = apca(black, on: white)
       let lightBorder = apca(gray(wcag: 3, on: white, darker: true), on: white)
+      let subtleTextAnchorGray =
+        (0...255).filter { abs(APCA.lc(text: rgb($0), background: rgb(white))) >= 75 }.max() ?? 0
       let anchors: [Neutral: Double] = [
         .glyphGrayQuaternary: apca(gray(wcag: 3.96, on: white, darker: true), on: white),
         .glyphGrayTertiary: apca(
           min(gray(wcag: 4.5, on: white, darker: true), gray(wcag: 4.5, on: lightFill3, darker: true)), on: white),
-        .glyphGraySecondary: apca(
-          (0...255).filter { abs(APCA.lc(text: rgb($0), background: rgb(white))) >= 75 }.max()!, on: white),
+        .glyphGraySecondary: apca(subtleTextAnchorGray, on: white),
         .glyphGray: apca(gray(wcag: 18.12, on: white, darker: true), on: white),
       ]
       let border = scheme.isMoreContrast ? apca(gray(wcag: 7, on: white, darker: true), on: white) : lightBorder
@@ -548,35 +819,55 @@
         light[n] = border + (value - lightBorder) / (lightTop - lightBorder) * (top - border)
       }
       // Distinct and ordered.
+      var foregroundValues: [Neutral: Int] = [:]
       var previous: Int? = nil
       for n in Neutral.foreground {
-        var v = gray(apca: light[n]!, on: page)
+        var v = gray(apca: light[n] ?? border, on: page)
         if let p = previous, scheme.isDark ? v <= p : v >= p { v = scheme.isDark ? min(255, p + 1) : max(0, p - 1) }
-        ramp[n] = v
+        foregroundValues[n] = v
         previous = v
       }
       // WCAG 2 floors: the border 3:1; placeholder 4.5:1 on the page and the
       // subtle fill; disabled text below placeholder.
-      let fill3 = ramp[.fillGrayQuaternary]!
-      ramp[.border] = scheme.isDark
-        ? max(ramp[.border]!, gray(wcag: 3, on: page, darker: false))
-        : min(ramp[.border]!, gray(wcag: 3, on: page, darker: true))
+      let rawBorder = foregroundValues[.border] ?? page
+      let borderVal = scheme.isDark
+        ? max(rawBorder, gray(wcag: 3, on: page, darker: false))
+        : min(rawBorder, gray(wcag: 3, on: page, darker: true))
+      let rawPlaceholder = foregroundValues[.glyphGrayTertiary] ?? borderVal
       let placeholder = scheme.isDark
-        ? max(ramp[.glyphGrayTertiary]!, gray(wcag: 4.5, on: page, darker: false), gray(wcag: 4.5, on: fill3, darker: false))
-        : min(ramp[.glyphGrayTertiary]!, gray(wcag: 4.5, on: page, darker: true), gray(wcag: 4.5, on: fill3, darker: true))
-      ramp[.glyphGrayTertiary] = placeholder
-      if apca(ramp[.glyphGrayQuaternary]!, on: page) >= apca(placeholder, on: page) {
-        ramp[.glyphGrayQuaternary] = scheme.isDark ? placeholder - 1 : placeholder + 1
+        ? max(
+          rawPlaceholder, gray(wcag: 4.5, on: page, darker: false),
+          gray(wcag: 4.5, on: fillGrayQuaternary, darker: false))
+        : min(
+          rawPlaceholder, gray(wcag: 4.5, on: page, darker: true),
+          gray(wcag: 4.5, on: fillGrayQuaternary, darker: true))
+      var disabledVal = foregroundValues[.glyphGrayQuaternary] ?? borderVal
+      if apca(disabledVal, on: page) >= apca(placeholder, on: page) {
+        disabledVal = scheme.isDark ? placeholder - 1 : placeholder + 1
       }
+      let subtleTextVal = foregroundValues[.glyphGraySecondary] ?? placeholder
+      let baseTextVal = foregroundValues[.glyphGray] ?? subtleTextVal
       // The subtle border: midway in APCA between fill 5 and the border.
-      ramp[.borderSecondary] = gray(
-        apca: (apca(ramp[.fillGrayTertiary]!, on: page) + apca(ramp[.border]!, on: page)) / 2, on: page)
-      return ramp
+      let borderSecondary = gray(
+        apca: (apca(fillGrayTertiary, on: page) + apca(borderVal, on: page)) / 2, on: page)
+      return NeutralTable(
+        fillSecondary: fillSecondary,
+        fillTertiary: fillTertiary,
+        fillGrayQuaternary: fillGrayQuaternary,
+        fillQuaternary: fillQuaternary,
+        fillGrayTertiary: fillGrayTertiary,
+        borderSecondary: borderSecondary,
+        border: borderVal,
+        glyphGrayQuaternary: disabledVal,
+        glyphGrayTertiary: placeholder,
+        glyphGraySecondary: subtleTextVal,
+        glyphGray: baseTextVal
+      )
     }
 
     /// A neutral step in a scheme (`neutralRamp`).
     public static func neutral(_ step: Neutral, _ scheme: Scheme) -> OKLCH {
-      oklch(rgb(neutralRamp(scheme)[step]!))
+      oklch(rgb(neutralRamps[scheme][step]))
     }
 
     /// The APCA SAPC target of every named subtle fill against the page:
@@ -585,19 +876,13 @@
     /// increased contrast so every text step—base and subtle alike—gains
     /// contrast cleanly across all four schemes.
     public static var subtleSAPC: Double {
-      apca(neutralRamp(.light)[.fillTertiary]!, on: 255)
+      apca(neutralRamps[.light].fillTertiary, on: 255)
     }
 
-    /// A name's subtle fill in a scheme: the color mixed over the page in
-    /// gamma-encoded Display P3 at the share whose Display P3 APCA SAPC against
-    /// the page equals `subtleSAPC` (Neutral Fill 2). Increased contrast keeps
-    /// the default scheme's fill, matching the neutral ramp: every color carries
-    /// `--color-subtle` at ≥4.9:1 (AA) in light, ≥9.0:1 (AAA) in light increased
-    /// contrast, ≥7.6:1 (AAA) in dark, and ≥9.7:1 (AAA) in dark increased
-    /// contrast. Precomputed in P3 (`cssP3`); its sRGB value is its clip.
-    public static func subtle(_ name: String, _ scheme: Scheme) -> OKLCH {
+    /// A typed palette name's subtle fill in a scheme.
+    public static func subtle(_ name: Name, _ scheme: Scheme) -> OKLCH {
       let baseScheme: Scheme = scheme.isDark ? .dark : .light
-      if name == "gray" { return neutral(.fillTertiary, baseScheme) }
+      if name == .gray { return neutral(.fillTertiary, baseScheme) }
       let c = displayP3(color(name, baseScheme))
       let page = baseScheme.isDark ? 0.0 : 1.0
       let target = subtleSAPC
@@ -629,6 +914,20 @@
       var ch = (mixed.c * 1e4).rounded() / 1e4
       while ch > 0, !inDisplayP3(OKLCH(l, ch, h), tolerance: 1e-12) { ch -= 1e-4 }
       return OKLCH(l, (max(0, ch) * 1e4).rounded() / 1e4, h)
+    }
+
+    /// Failable lookup of a name's subtle fill in a scheme.
+    public static func subtle(named name: String, _ scheme: Scheme) -> OKLCH? {
+      guard let paletteName = Name(rawValue: name) else { return nil }
+      return subtle(paletteName, scheme)
+    }
+
+    /// A name's subtle fill in a scheme: the color mixed over the page in
+    /// gamma-encoded Display P3 at the share whose Display P3 APCA SAPC against
+    /// the page equals `subtleSAPC` (Neutral Fill 2). Unknown names resolve
+    /// safely to gray.
+    public static func subtle(_ name: String, _ scheme: Scheme) -> OKLCH {
+      subtle(Name(rawValue: name) ?? .gray, scheme)
     }
 
     /// OKLCH of gamma-encoded Display P3 channels: decoded, P3 to CIE XYZ

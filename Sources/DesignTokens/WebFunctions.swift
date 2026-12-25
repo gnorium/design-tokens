@@ -30,16 +30,16 @@
     // over non-inverted manuscript scans in both light and dark modes).
     customProperty(
       "--background-color-violet-subtle-fixed",
-      NamedColors.css(NamedColors.oklch(NamedColors.rgb(NamedColors.subtle("violet", .light)))))
+      NamedColors.css(NamedColors.oklch(NamedColors.rgb(NamedColors.subtle(.violet, .light)))))
     customProperty(
       "--background-color-magenta-subtle-fixed",
-      NamedColors.css(NamedColors.oklch(NamedColors.rgb(NamedColors.subtle("magenta", .light)))))
+      NamedColors.css(NamedColors.oklch(NamedColors.rgb(NamedColors.subtle(.magenta, .light)))))
     customProperty(
       "--background-color-yellow-subtle-fixed",
-      NamedColors.css(NamedColors.oklch(NamedColors.rgb(NamedColors.subtle("yellow", .light)))))
+      NamedColors.css(NamedColors.oklch(NamedColors.rgb(NamedColors.subtle(.yellow, .light)))))
     customProperty(
       "--background-color-yellow-fixed",
-      NamedColors.css("yellow", .light))
+      NamedColors.css(.yellow, .light))
   }
 
   // MARK: - Color Tokens - Light Mode
@@ -149,11 +149,11 @@
   /// unchanged in increased contrast.
   @CSSBuilder
   public func NamedColorTokensCSS(_ scheme: NamedColors.Scheme) -> [CSSOM.CSSRule] {
-    for name in NamedColors.names {
+    for name in NamedColors.Name.allCases {
       // As oklch(), so transitions interpolate in Oklab (`NamedColors.css`).
       let color = NamedColors.css(name, scheme)
-      let prefix = name == "gray" ? "--gray" : "--glyph-\(name)"
-      let fillName = name == "gray" ? "--gray-fill" : "--fill-\(name)"
+      let prefix = name == .gray ? "--gray" : "--glyph-\(name.rawValue)"
+      let fillName = name == .gray ? "--gray-fill" : "--fill-\(name.rawValue)"
       customProperty(prefix == "--gray" ? "--gray-glyph" : prefix, color)
       customProperty(fillName, color)
       customProperty(
@@ -168,17 +168,17 @@
   /// and subtle fill (`NamedColors.subtle`). Gray keeps its achromatic sRGB value.
   @CSSBuilder
   public func NamedColorTokensP3CSS(_ scheme: NamedColors.Scheme) -> [CSSOM.CSSRule] {
-    for name in NamedColors.hueNames {
-      let color = NamedColors.cssP3(name, scheme)!
-      customProperty("--glyph-\(name)", color)
-      customProperty("--fill-\(name)", color)
-      customProperty("--fill-\(name)-subtle", NamedColors.cssP3(NamedColors.subtle(name, scheme)))
+    for hue in NamedColors.Hue.allCases {
+      let color = NamedColors.cssP3(hue: hue, scheme)
+      customProperty("--glyph-\(hue.rawValue)", color)
+      customProperty("--fill-\(hue.rawValue)", color)
+      customProperty("--fill-\(hue.rawValue)-subtle", NamedColors.cssP3(NamedColors.subtle(hue.name, scheme)))
     }
     if scheme == .light {
-      customProperty("--background-color-violet-subtle-fixed", NamedColors.cssP3(NamedColors.subtle("violet", .light)))
-      customProperty("--background-color-magenta-subtle-fixed", NamedColors.cssP3(NamedColors.subtle("magenta", .light)))
-      customProperty("--background-color-yellow-subtle-fixed", NamedColors.cssP3(NamedColors.subtle("yellow", .light)))
-      customProperty("--background-color-yellow-fixed", NamedColors.cssP3("yellow", .light)!)
+      customProperty("--background-color-violet-subtle-fixed", NamedColors.cssP3(NamedColors.subtle(.violet, .light)))
+      customProperty("--background-color-magenta-subtle-fixed", NamedColors.cssP3(NamedColors.subtle(.magenta, .light)))
+      customProperty("--background-color-yellow-subtle-fixed", NamedColors.cssP3(NamedColors.subtle(.yellow, .light)))
+      customProperty("--background-color-yellow-fixed", NamedColors.cssP3(hue: .yellow, .light))
     }
   }
 

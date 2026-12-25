@@ -1,7 +1,7 @@
 import WebTypes
 
 // MARK: - Typography Configuration
-public struct TypographyConfig {
+public struct TypographyConfig: Sendable {
   public let fontSans: CSS.FontFamily
   public let fontSansItalic: CSS.FontFamily
   public let fontSerif: CSS.FontFamily

@@ -17,7 +17,7 @@ public enum AppleConstants {
         public let increasedContrastLight: Color
         public let increasedContrastDark: Color
 
-        init(_ name: String) {
+        init(_ name: NamedColors.Name) {
             func color(_ scheme: NamedColors.Scheme) -> Color {
                 // Display P3, as on the web (user, 2026-10-14: P3 only).
                 let (r, g, b) = NamedColors.displayP3(NamedColors.color(name, scheme))
@@ -30,19 +30,19 @@ public enum AppleConstants {
         }
     }
 
-    public static let red = SchemeColor("red")
-    public static let orange = SchemeColor("orange")
-    public static let yellow = SchemeColor("yellow")
-    public static let lime = SchemeColor("lime")
-    public static let green = SchemeColor("green")
-    public static let mint = SchemeColor("mint")
-    public static let cyan = SchemeColor("cyan")
-    public static let blue = SchemeColor("blue")
-    public static let indigo = SchemeColor("indigo")
-    public static let violet = SchemeColor("violet")
-    public static let magenta = SchemeColor("magenta")
-    public static let pink = SchemeColor("pink")
-    public static let gray = SchemeColor("gray")
+    public static let red = SchemeColor(.red)
+    public static let orange = SchemeColor(.orange)
+    public static let yellow = SchemeColor(.yellow)
+    public static let lime = SchemeColor(.lime)
+    public static let green = SchemeColor(.green)
+    public static let mint = SchemeColor(.mint)
+    public static let cyan = SchemeColor(.cyan)
+    public static let blue = SchemeColor(.blue)
+    public static let indigo = SchemeColor(.indigo)
+    public static let violet = SchemeColor(.violet)
+    public static let magenta = SchemeColor(.magenta)
+    public static let pink = SchemeColor(.pink)
+    public static let gray = SchemeColor(.gray)
 }
 
 private extension Color {
