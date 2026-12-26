@@ -1,16 +1,12 @@
 #if canImport(SwiftUI)
 import SwiftUI
 
-/// Gnorium's colors for its iOS and macOS apps: the web's named colors
-/// (`NamedColors`), read from the same rule, so the apps and the site never
-/// drift. Each in its four appearances: light and dark, and their increased
-/// contrast.
+/// Gnorium's colors for its iOS and macOS apps: the web's extreme polarity
+/// (`ExtremeColors`) and named colors (`NamedColors`), read from the same
+/// rules so the apps and the site never drift. Each in its four appearances:
+/// light and dark, and their increased contrast.
 public enum AppleConstants {
-    // Extreme / Canvas Colors
-    public static let extreme = Color(hex: 0xFFFFFF)
-    public static let extremeInverted = Color(hex: 0x000000)
-
-    /// A named color in its four appearances.
+    /// A color in its four appearances.
     public struct SchemeColor: Sendable {
         public let light: Color
         public let dark: Color
@@ -28,7 +24,31 @@ public enum AppleConstants {
             increasedContrastLight = color(.lightMoreContrast)
             increasedContrastDark = color(.darkMoreContrast)
         }
+
+        init(_ resolve: (NamedColors.Scheme) -> ExtremeColors.RGB) {
+            func color(_ scheme: NamedColors.Scheme) -> Color {
+                let rgb = resolve(scheme)
+                return Color(.displayP3, red: rgb.r, green: rgb.g, blue: rgb.b, opacity: 1)
+            }
+            light = color(.light)
+            dark = color(.dark)
+            increasedContrastLight = color(.lightMoreContrast)
+            increasedContrastDark = color(.darkMoreContrast)
+        }
+
+        public subscript(_ scheme: NamedColors.Scheme) -> Color {
+            switch scheme {
+            case .light: return light
+            case .dark: return dark
+            case .lightMoreContrast: return increasedContrastLight
+            case .darkMoreContrast: return increasedContrastDark
+            }
+        }
     }
+
+    // Extreme / Canvas Colors (shared appearance rule with Web via ExtremeColors)
+    public static let extreme = SchemeColor { ExtremeColors.extreme(scheme: $0) }
+    public static let extremeInverted = SchemeColor { ExtremeColors.extremeInverted(scheme: $0) }
 
     public static let red = SchemeColor(.red)
     public static let orange = SchemeColor(.orange)
@@ -43,14 +63,5 @@ public enum AppleConstants {
     public static let magenta = SchemeColor(.magenta)
     public static let pink = SchemeColor(.pink)
     public static let gray = SchemeColor(.gray)
-}
-
-private extension Color {
-    init(hex: UInt32, alpha: Double = 1.0) {
-        let r = Double((hex & 0xFF0000) >> 16) / 255.0
-        let g = Double((hex & 0x00FF00) >> 8) / 255.0
-        let b = Double(hex & 0x0000FF) / 255.0
-        self.init(.sRGB, red: r, green: g, blue: b, opacity: alpha)
-    }
 }
 #endif

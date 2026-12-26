@@ -222,6 +222,15 @@
       public var isMoreContrast: Bool { self == .lightMoreContrast || self == .darkMoreContrast }
       /// The page: white in light, black in dark.
       public var page: OKLCH { isDark ? OKLCH(0, 0, 0) : OKLCH(1, 0, 0) }
+      /// Opposite polarity at the same contrast level (for inverted surfaces).
+      public var inverted: Scheme {
+        switch self {
+        case .light: return .dark
+        case .lightMoreContrast: return .darkMoreContrast
+        case .dark: return .light
+        case .darkMoreContrast: return .lightMoreContrast
+        }
+      }
     }
 
     // MARK: Color math
@@ -779,6 +788,31 @@
         }
       }
       return best
+    }
+
+    /// Precomputed binary-input border grays for each scheme.
+    private static let inputBinaryBorderGrays = SchemeTable<Int> { computeInputBinaryBorderGray($0) }
+
+    /// An achromatic border gray for binary inputs (checkboxes, radios, toggles)
+    /// achieving at least WCAG 3:1 contrast against the page and every table-row
+    /// surface (`fillSecondary` stripe, `fillTertiary` stripe hover, and
+    /// `fillGrayQuaternary` stripe active), while staying at least as strong as
+    /// the scheme's base border (`Neutral.border`).
+    public static func inputBinaryBorderGray(_ scheme: Scheme) -> Int {
+      inputBinaryBorderGrays[scheme]
+    }
+
+    private static func computeInputBinaryBorderGray(_ scheme: Scheme) -> Int {
+      let ramp = neutralRamps[scheme]
+      let page = scheme.isDark ? 0 : 255
+      let darker = !scheme.isDark
+      let surfaces = [page, ramp.fillSecondary, ramp.fillTertiary, ramp.fillGrayQuaternary]
+      var result = ramp.border
+      for surface in surfaces {
+        let required = gray(wcag: 3, on: surface, darker: darker)
+        result = darker ? min(result, required) : max(result, required)
+      }
+      return result
     }
 
     private static func computeNeutralRamp(_ scheme: Scheme) -> NeutralTable {

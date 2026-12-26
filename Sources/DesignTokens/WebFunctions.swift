@@ -45,8 +45,8 @@
   // MARK: - Color Tokens - Light Mode
   @CSSBuilder
   public func ColorTokensLightModeCSS() -> [CSSOM.CSSRule] {
-    customProperty("--extreme", .black)
-    customProperty("--extreme-inverted", .white)
+    customProperty("--extreme", ExtremeColors.extremeCSS(scheme: .light))
+    customProperty("--extreme-inverted", ExtremeColors.extremeInvertedCSS(scheme: .light))
     customProperty("--mix-blend-mode-blend", .multiply)
   }
 
@@ -55,8 +55,8 @@
   public func ColorTokensDarkModeCSS() -> [CSSOM.CSSRule] {
     colorScheme(.dark)
 
-    customProperty("--extreme", .white)
-    customProperty("--extreme-inverted", .black)
+    customProperty("--extreme", ExtremeColors.extremeCSS(scheme: .dark))
+    customProperty("--extreme-inverted", ExtremeColors.extremeInvertedCSS(scheme: .dark))
     customProperty("--mix-blend-mode-blend", .screen)
   }
 
@@ -126,8 +126,9 @@
   }
 
   /// A scheme's neutral ramp (`NamedColors.Neutral`): each step the
-  /// achromatic gray at its contrast with the page, and `--glyph-gray-fixed`,
-  /// light's base text at the scheme's contrast.
+  /// achromatic gray at its contrast with the page, `--border-input-binary`
+  /// for unchecked binary input boundaries across page and row surfaces, and
+  /// `--glyph-gray-fixed`, light's base text at the scheme's contrast.
   @CSSBuilder
   public func NeutralTokensCSS(_ scheme: NamedColors.Scheme) -> [CSSOM.CSSRule] {
     customProperty("--background-color-current-line", NamedColors.css(NamedColors.oklch(
@@ -135,6 +136,10 @@
     for step in NamedColors.Neutral.allCases {
       customProperty(step.token, NamedColors.css(NamedColors.neutral(step, scheme)))
     }
+    let inputBinaryBorder = NamedColors.inputBinaryBorderGray(scheme)
+    customProperty(
+      "--border-input-binary",
+      NamedColors.css(NamedColors.oklch((inputBinaryBorder, inputBinaryBorder, inputBinaryBorder))))
     customProperty(
       "--glyph-gray-fixed",
       NamedColors.css(NamedColors.neutral(.glyphGray, scheme.isMoreContrast ? .lightMoreContrast : .light)))
@@ -143,10 +148,11 @@
   /// A scheme's named colors (`NamedColors`, twelve hues 30° apart, here
   /// as the sRGB clips of their P3 colors; gray achromatic): each name's color and solid
   /// fill (`--glyph-{name}`, `--fill-{name}`; gray's `--gray-glyph`,
-  /// `--gray-fill`) and its subtle fill (`--fill-{name}-subtle`,
+  /// `--gray-fill`), its subtle fill (`--fill-{name}-subtle`,
   /// `--gray-fill-subtle`)—precomputed in Display P3 to match Neutral Fill 2's
   /// APCA SAPC (`NamedColors.subtle`), mirrored between light and dark and kept
-  /// unchanged in increased contrast.
+  /// unchanged in increased contrast—and its opposite-polarity inverted glyph
+  /// (`--glyph-inverted-{name}`, via `scheme.inverted`) for inverted surfaces.
   @CSSBuilder
   public func NamedColorTokensCSS(_ scheme: NamedColors.Scheme) -> [CSSOM.CSSRule] {
     for name in NamedColors.Name.allCases {
@@ -159,13 +165,15 @@
       customProperty(
         "\(fillName)-subtle",
         NamedColors.css(NamedColors.oklch(NamedColors.rgb(NamedColors.subtle(name, scheme)))))
+      customProperty("--glyph-inverted-\(name.rawValue)", NamedColors.css(name, scheme.inverted))
     }
   }
 
   /// A scheme's named colors in Display P3 (user, 2026-10-14), for
   /// `@media (color-gamut: p3)` after `NamedColorTokensCSS`, whose values
   /// are their sRGB clips: each hue's color, solid fill (`NamedColors.cssP3`),
-  /// and subtle fill (`NamedColors.subtle`). Gray keeps its achromatic sRGB value.
+  /// subtle fill (`NamedColors.subtle`), and opposite-polarity inverted glyph
+  /// (`--glyph-inverted-{hue}`). Gray keeps its achromatic sRGB value.
   @CSSBuilder
   public func NamedColorTokensP3CSS(_ scheme: NamedColors.Scheme) -> [CSSOM.CSSRule] {
     for hue in NamedColors.Hue.allCases {
@@ -173,6 +181,7 @@
       customProperty("--glyph-\(hue.rawValue)", color)
       customProperty("--fill-\(hue.rawValue)", color)
       customProperty("--fill-\(hue.rawValue)-subtle", NamedColors.cssP3(NamedColors.subtle(hue.name, scheme)))
+      customProperty("--glyph-inverted-\(hue.rawValue)", NamedColors.cssP3(hue: hue, scheme.inverted))
     }
     if scheme == .light {
       customProperty("--background-color-violet-subtle-fixed", NamedColors.cssP3(NamedColors.subtle(.violet, .light)))
@@ -682,6 +691,27 @@
     customProperty("--color-link-red-visited", glyphPink)
     customProperty("--color-link-red-visited-hover", glyphColor(from: glyphPink, lShift: glyphLHoverOffset))
     customProperty("--color-link-red-visited-active", glyphColor(from: glyphPink, lShift: glyphLActiveOffset))
+    // Inverted surface links and semantic tones (opposite polarity at the same contrast level;
+    // hover/active mix toward `--extreme-inverted` so contrast increases on inverted surfaces).
+    let invertedMix = { (color: String, share: Int) in
+      "color-mix(in oklab, \(color) \(share)%, var(--extreme-inverted))"
+    }
+    customProperty("--color-link-inverted", "var(--glyph-inverted-blue)")
+    customProperty("--color-link-inverted-hover", invertedMix("var(--glyph-inverted-blue)", 80))
+    customProperty("--color-link-inverted-active", invertedMix("var(--glyph-inverted-blue)", 65))
+    customProperty("--color-link-inverted-focus", "var(--glyph-inverted-blue)")
+    customProperty("--color-link-inverted-visited", "var(--glyph-inverted-orange)")
+    customProperty("--color-link-inverted-visited-hover", invertedMix("var(--glyph-inverted-orange)", 80))
+    customProperty("--color-link-inverted-visited-active", invertedMix("var(--glyph-inverted-orange)", 65))
+    customProperty("--color-green-inverted", "var(--glyph-inverted-green)")
+    customProperty("--color-green-inverted-hover", invertedMix("var(--glyph-inverted-green)", 80))
+    customProperty("--color-green-inverted-active", invertedMix("var(--glyph-inverted-green)", 65))
+    customProperty("--color-red-inverted", "var(--glyph-inverted-red)")
+    customProperty("--color-red-inverted-hover", invertedMix("var(--glyph-inverted-red)", 80))
+    customProperty("--color-red-inverted-active", invertedMix("var(--glyph-inverted-red)", 65))
+    customProperty("--color-gray-inverted", "var(--glyph-inverted-gray)")
+    customProperty("--color-gray-inverted-hover", invertedMix("var(--glyph-inverted-gray)", 80))
+    customProperty("--color-gray-inverted-active", invertedMix("var(--glyph-inverted-gray)", 65))
     // An icon is as tall as the line of the text it sits beside (user,
     // 2026-10-21; was its font size): it fills the line box and never grows
     // it. Each icon size is the line height of its type size—12px text on
@@ -720,9 +750,13 @@
     customProperty("--spacing-toggle-switch-grip-start", calc(fontSizeMedium16 * 0.375))
     customProperty("--spacing-toggle-switch-grip-end", calc(fontSizeMedium16 * 1.25))
     customProperty("--border-color-input-hover", borderColorInteractive)
-    customProperty("--border-color-input-binary", borderColorBase)
-    customProperty("--border-color-input-binary-hover", borderColorBaseHover)
-    customProperty("--border-color-input-binary-active", borderColorBaseActive)
+    customProperty("--border-color-input-binary", borderInputBinary)
+    customProperty(
+      "--border-color-input-binary-hover",
+      glyphColor(from: borderColorInputBinary, lShift: glyphLHoverOffset))
+    customProperty(
+      "--border-color-input-binary-active",
+      glyphColor(from: borderColorInputBinary, lShift: glyphLActiveOffset))
     customProperty("--border-color-input-binary-focus", borderColorBlue)
     customProperty("--border-color-input-binary-checked", borderColorBlue)
     customProperty("--border-color-input-binary-checked-hover", borderColorBlueHover)
