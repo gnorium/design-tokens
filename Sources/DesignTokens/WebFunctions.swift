@@ -71,47 +71,15 @@
     glyphColor(from: base, lShift: CSS.Value(lShift))
   }
 
-  /// Convert OKLCH to linear sRGB.
-  private func oklchToLinearSRGB(_ l: Double, _ c: Double, _ h: Double) -> (
-    r: Double, g: Double, b: Double
-  ) {
-    let hRad = h * .pi / 180
-    let a = c * cos(hRad)
-    let b = c * sin(hRad)
-    let l_ = l + 0.3963377774 * a + 0.2158037573 * b
-    let m_ = l - 0.1055613458 * a - 0.0638541728 * b
-    let s_ = l - 0.0894841775 * a - 1.2914855480 * b
-    let lc = l_ * l_ * l_
-    let mc = m_ * m_ * m_
-    let sc = s_ * s_ * s_
-    return (
-      r: +4.0767416621 * lc - 3.3077115913 * mc + 0.2309699292 * sc,
-      g: -1.2684380046 * lc + 2.6097574011 * mc - 0.3413193965 * sc,
-      b: -0.0041960863 * lc - 0.7034186147 * mc + 1.7076147010 * sc
-    )
-  }
-
-  /// Maximum OKLCH chroma within sRGB gamut at given lightness and hue (binary search).
+  /// Maximum OKLCH chroma within the sRGB gamut at a given lightness and hue,
+  /// routed directly through `NamedColors`'s canonical gamut solver.
   public func srgbMaxChroma(l: Double, h: Double) -> Double {
-    let eps = 1e-7
-    var lo = 0.0
-    var hi = 0.5
-    while hi - lo > eps {
-      let mid = (lo + hi) / 2
-      let rgb = oklchToLinearSRGB(l, mid, h)
-      if rgb.r >= -eps && rgb.r <= 1 + eps && rgb.g >= -eps && rgb.g <= 1 + eps && rgb.b >= -eps
-        && rgb.b <= 1 + eps
-      {
-        lo = mid
-      } else {
-        hi = mid
-      }
-    }
-    return lo
+    NamedColors.maxChroma(l: l, h: h)
   }
 
   /// Absolute sRGB gamut peak for a given hue: the (L, C) with maximum chroma across all lightness values.
   public func srgbGamutPeak(h: Double) -> (l: Double, c: Double) {
+    guard h.isFinite else { return (0.0, 0.0) }
     var bestL = 0.0
     var bestC = 0.0
     for i in 0...10000 {

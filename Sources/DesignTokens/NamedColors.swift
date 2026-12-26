@@ -252,13 +252,14 @@
       return [r.r, r.g, r.b].allSatisfy { $0 >= -tolerance && $0 <= 1 + tolerance }
     }
 
-    /// The most chroma sRGB allows at a lightness and hue.
+    /// The most chroma sRGB allows at a lightness and hue, guaranteeing all
+    /// linear sRGB channels remain strictly within `[0, 1]`.
     public static func maxChroma(l: Double, h: Double) -> Double {
-      guard l > 0, l < 1 else { return 0 }
+      guard l.isFinite, h.isFinite, l > 0, l < 1 else { return 0 }
       var low = 0.0, high = 0.5
       for _ in 0..<45 {
         let mid = (low + high) / 2
-        if inGamut(OKLCH(l, mid, h)) { low = mid } else { high = mid }
+        if inGamut(OKLCH(l, mid, h), tolerance: 0) { low = mid } else { high = mid }
       }
       return low
     }
@@ -302,25 +303,76 @@
     /// Their level in increased contrast: Lc 75, APCA's minimum for body text.
     public static let namedLcMoreContrast = 75.0
 
+    /// Solves OKLCH lightness `L ∈ [0, 1]` for a requested `|SAPC|` contrast
+    /// by bracketing both signed APCA polarity branches:
+    /// - dark-on-light (`signedSAPC(L) > 0`, increasing toward `L = 0`), and
+    /// - light-on-dark (`signedSAPC(L) < 0`, increasing in magnitude toward `L = 1`).
+    ///
+    /// Selects an attainable branch deterministically (preserving black-page
+    /// light-on-dark and white-page dark-on-light results, and preferring the
+    /// branch with greater contrast headroom when both can meet `target`),
+    /// saturating to `0` or `1` only when neither branch can reach `target`.
+    private static func solveAPCALightness(
+      target: Double,
+      signedSAPC: (Double) -> Double
+    ) -> Double {
+      let requested = target.isNaN ? 0.0 : max(0.0, target)
+      let darkOnLightMax = max(0.0, signedSAPC(0.0))
+      let lightOnDarkMax = max(0.0, -signedSAPC(1.0))
+
+      let darkCanMeet = darkOnLightMax >= requested
+      let lightCanMeet = lightOnDarkMax >= requested
+
+      let useLightOnDark: Bool
+      if darkCanMeet && !lightCanMeet {
+        useLightOnDark = false
+      } else if lightCanMeet && !darkCanMeet {
+        useLightOnDark = true
+      } else {
+        useLightOnDark = lightOnDarkMax > darkOnLightMax
+      }
+
+      if useLightOnDark {
+        if !lightCanMeet { return 1.0 }
+        var low = 0.0, high = 1.0
+        for _ in 0..<60 {
+          let mid = (low + high) / 2
+          if -signedSAPC(mid) <= requested {
+            low = mid
+          } else {
+            high = mid
+          }
+        }
+        return (low + high) / 2
+      } else {
+        if !darkCanMeet { return 0.0 }
+        var low = 0.0, high = 1.0
+        for _ in 0..<60 {
+          let mid = (low + high) / 2
+          if signedSAPC(mid) > requested {
+            low = mid
+          } else {
+            high = mid
+          }
+        }
+        return (low + high) / 2
+      }
+    }
+
     /// A palette name's color at an APCA contrast (|SAPC|, Lc plus its 2.7 offset)
     /// with a gray page: its hue, the most chroma Display P3 allows, at the
     /// lightness where its contrast—by APCA's Display P3 luminance—is the
-    /// target; found by bisection, then as written (`cssP3`).
+    /// target; found by bracketing both signed polarity branches and bisecting,
+    /// then as written (`cssP3`).
     public static func color(_ name: Name, apca target: Double, on page: Int) -> OKLCH {
       guard let paletteHue = name.hue else { return namedGray(apca: target, on: page) }
       let h = hue(paletteHue)
+      let background = Double(min(255, max(0, page))) / 255
       func at(_ l: Double) -> OKLCH { OKLCH(l, maxChromaP3(l: l, h: h), h) }
-      var low = 0.0, high = 1.0
-      for _ in 0..<60 {
-        let mid = (low + high) / 2
-        // Lighter is less contrast on white, more on black.
-        if (abs(APCA.sapcP3(at(mid), background: Double(page) / 255)) > target) != (page == 0) {
-          low = mid
-        } else {
-          high = mid
-        }
+      let solvedL = solveAPCALightness(target: target) { l in
+        APCA.sapcP3(at(l), background: background)
       }
-      return written(at((low + high) / 2))
+      return written(at(solvedL))
     }
 
     /// Failable lookup of a hue's color at an APCA contrast on a gray page.
@@ -339,17 +391,13 @@
     /// which its |SAPC| against the page is the target, written in 8-bit
     /// sRGB.
     static func namedGray(apca target: Double, on page: Int) -> OKLCH {
-      func exact(_ l: Double) -> Double {
-        let v = linearSRGB(OKLCH(l, 0, 0)).r
+      let background = Double(min(255, max(0, page))) / 255
+      let solvedL = solveAPCALightness(target: target) { l in
+        let v = min(1.0, max(0.0, linearSRGB(OKLCH(l, 0, 0)).r))
         let e = v <= 0.0031308 ? 12.92 * v : 1.055 * pow(v, 1 / 2.4) - 0.055
-        return abs(APCA.sapc(text: (e, e, e), background: Double(page) / 255))
+        return APCA.sapc(text: (e, e, e), background: background)
       }
-      var low = 0.0, high = 1.0
-      for _ in 0..<60 {
-        let mid = (low + high) / 2
-        if (exact(mid) > target) != (page == 0) { low = mid } else { high = mid }
-      }
-      return OKLCH((low + high) / 2, 0, 0)
+      return OKLCH(solvedL, 0, 0)
     }
 
     /// Every name's color in every scheme, computed once.

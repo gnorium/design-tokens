@@ -37,6 +37,15 @@ let package = Package(
         .define("CLIENT", .when(platforms: [.wasi])),
         .define("SERVER", .when(platforms: [.macOS, .linux, .windows, .iOS, .tvOS, .watchOS, .visionOS])),
       ]
-    )
+    ),
+    .testTarget(
+      name: "DesignTokensTests",
+      dependencies: [
+        "DesignTokens",
+        .product(name: "CSSBuilder", package: "web-builders"),
+        .product(name: "CSSOMBuilder", package: "web-builders"),
+        .product(name: "WebTypes", package: "web-types"),
+      ]
+    ),
   ]
 )

@@ -16,31 +16,53 @@ public enum ExtremeColors {
     public let g: Double
     public let b: Double
 
+    /// Creates an RGB value using the canonical finite-channel normalization
+    /// policy: nonfinite channels (`NaN`, `±∞`) normalize to `0.0`, and finite
+    /// channels clamp to `[0.0, 1.0]`.
     public init(r: Double, g: Double, b: Double) {
-      self.r = r
-      self.g = g
-      self.b = b
+      self.r = Self.normalizedChannel(r)
+      self.g = Self.normalizedChannel(g)
+      self.b = Self.normalizedChannel(b)
+    }
+
+    /// Creates an RGB value only when all three channels are finite, returning
+    /// `nil` if any channel is `NaN` or `±∞`. Finite channels clamp to `[0.0, 1.0]`.
+    public init?(validatingR r: Double, g: Double, b: Double) {
+      guard r.isFinite, g.isFinite, b.isFinite else { return nil }
+      self.init(r: r, g: g, b: b)
     }
 
     public static let black = RGB(r: 0, g: 0, b: 0)
     public static let white = RGB(r: 1, g: 1, b: 1)
 
     /// CSS color matching this RGB endpoint. Pure black and white emit the
-    /// canonical CSS keywords (`black` and `white`).
+    /// canonical CSS keywords (`black` and `white`); intermediate values
+    /// emit `rgb(r, g, b)` from normalized finite `[0, 1]` channels.
     public var cssColor: CSS.Color {
-      if r == 0 && g == 0 && b == 0 {
+      let nr = Self.normalizedChannel(r)
+      let ng = Self.normalizedChannel(g)
+      let nb = Self.normalizedChannel(b)
+      if nr == 0.0 && ng == 0.0 && nb == 0.0 {
         return .black
       }
-      if r == 1 && g == 1 && b == 1 {
+      if nr == 1.0 && ng == 1.0 && nb == 1.0 {
         return .white
       }
-      return rgb(Self.channelByte(r), Self.channelByte(g), Self.channelByte(b))
+      return rgb(Self.channelByte(nr), Self.channelByte(ng), Self.channelByte(nb))
+    }
+
+    private static func normalizedChannel(_ channel: Double) -> Double {
+      guard channel.isFinite else { return 0.0 }
+      if channel <= 0.0 { return 0.0 }
+      if channel >= 1.0 { return 1.0 }
+      return channel
     }
 
     private static func channelByte(_ channel: Double) -> Int {
-      if channel <= 0 { return 0 }
-      if channel >= 1 { return 255 }
-      return Int(channel * 255.0 + 0.5)
+      let normalized = Self.normalizedChannel(channel)
+      if normalized <= 0.0 { return 0 }
+      if normalized >= 1.0 { return 255 }
+      return Int(normalized * 255.0 + 0.5)
     }
   }
 
