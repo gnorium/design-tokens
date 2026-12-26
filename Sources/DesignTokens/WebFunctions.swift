@@ -671,15 +671,19 @@
     customProperty("--color-link-inverted-visited", "var(--glyph-inverted-orange)")
     customProperty("--color-link-inverted-visited-hover", invertedMix("var(--glyph-inverted-orange)", 80))
     customProperty("--color-link-inverted-visited-active", invertedMix("var(--glyph-inverted-orange)", 65))
-    customProperty("--color-green-inverted", "var(--glyph-inverted-green)")
-    customProperty("--color-green-inverted-hover", invertedMix("var(--glyph-inverted-green)", 80))
-    customProperty("--color-green-inverted-active", invertedMix("var(--glyph-inverted-green)", 65))
-    customProperty("--color-red-inverted", "var(--glyph-inverted-red)")
-    customProperty("--color-red-inverted-hover", invertedMix("var(--glyph-inverted-red)", 80))
-    customProperty("--color-red-inverted-active", invertedMix("var(--glyph-inverted-red)", 65))
-    customProperty("--color-gray-inverted", "var(--glyph-inverted-gray)")
-    customProperty("--color-gray-inverted-hover", invertedMix("var(--glyph-inverted-gray)", 80))
-    customProperty("--color-gray-inverted-active", invertedMix("var(--glyph-inverted-gray)", 65))
+    customProperty("--color-link-red-inverted", "var(--glyph-inverted-red)")
+    customProperty("--color-link-red-inverted-hover", invertedMix("var(--glyph-inverted-red)", 80))
+    customProperty("--color-link-red-inverted-active", invertedMix("var(--glyph-inverted-red)", 65))
+    customProperty("--color-link-red-inverted-focus", "var(--glyph-inverted-blue)")
+    customProperty("--color-link-red-inverted-visited", "var(--glyph-inverted-pink)")
+    customProperty("--color-link-red-inverted-visited-hover", invertedMix("var(--glyph-inverted-pink)", 80))
+    customProperty("--color-link-red-inverted-visited-active", invertedMix("var(--glyph-inverted-pink)", 65))
+    for name in NamedColors.names {
+      let glyph = "var(--glyph-inverted-\(name))"
+      customProperty("--color-\(name)-inverted", glyph)
+      customProperty("--color-\(name)-inverted-hover", invertedMix(glyph, 80))
+      customProperty("--color-\(name)-inverted-active", invertedMix(glyph, 65))
+    }
     // An icon is as tall as the line of the text it sits beside (user,
     // 2026-10-21; was its font size): it fills the line box and never grows
     // it. Each icon size is the line height of its type size—12px text on
@@ -772,6 +776,72 @@
       customProperty("--box-shadow-color-\(name)-focus", glyphBlue)
       customProperty("--outline-color-\(name)-focus", glyphBlue)
       customProperty("--border-\(name)", "\(borderWidthBase.value) solid var(--border-color-\(name))")
+    }
+  }
+
+  /// Overrides every semantic link, named hue, subtle, diff, focus, and syntax
+  /// foreground token inside inverted-background tooltips (`backgroundColorInverted`)
+  /// so all colors meet the opposite-polarity APCA target on inverted surfaces.
+  @CSSBuilder
+  public func InvertedSurfaceColorOverridesCSS() -> [CSSOM.CSSRule] {
+    customProperty("--color-link", colorLinkInverted)
+    customProperty("--color-link-hover", colorLinkInvertedHover)
+    customProperty("--color-link-active", colorLinkInvertedActive)
+    customProperty("--color-link-focus", colorLinkInvertedFocus)
+    customProperty("--color-link-visited", colorLinkInvertedVisited)
+    customProperty("--color-link-visited-hover", colorLinkInvertedVisitedHover)
+    customProperty("--color-link-visited-active", colorLinkInvertedVisitedActive)
+    customProperty("--color-link-red", colorLinkRedInverted)
+    customProperty("--color-link-red-hover", colorLinkRedInvertedHover)
+    customProperty("--color-link-red-active", colorLinkRedInvertedActive)
+    customProperty("--color-link-red-focus", colorLinkRedInvertedFocus)
+    customProperty("--color-link-red-visited", colorLinkRedInvertedVisited)
+    customProperty("--color-link-red-visited-hover", colorLinkRedInvertedVisitedHover)
+    customProperty("--color-link-red-visited-active", colorLinkRedInvertedVisitedActive)
+    for name in NamedColors.names {
+      customProperty("--color-\(name)", "var(--color-\(name)-inverted)")
+      customProperty("--color-\(name)-hover", "var(--color-\(name)-inverted-hover)")
+      customProperty("--color-\(name)-active", "var(--color-\(name)-inverted-active)")
+      customProperty("--color-\(name)-focus", colorLinkInvertedFocus)
+    }
+    customProperty("--color-subtle", colorGrayInverted)
+    customProperty("--color-content-added", colorGreenInverted)
+    customProperty("--color-content-removed", colorRedInverted)
+    customProperty("--border-color-blue", colorLinkInvertedFocus)
+    customProperty("--border-color-blue-focus", colorLinkInvertedFocus)
+    customProperty("--outline-color-blue-focus", colorLinkInvertedFocus)
+    let syntaxRoles: [(String, String)] = [
+      ("plain-text", "var(--color-inverted)"), ("marks", "var(--color-inverted)"),
+      ("param-internal-name", "var(--color-inverted)"),
+      ("keywords", "var(--glyph-inverted-magenta)"), ("heading", "var(--glyph-inverted-magenta)"),
+      ("attributes", "var(--glyph-inverted-cyan)"),
+      ("other-function-and-method-names", "var(--glyph-inverted-cyan)"),
+      ("project-function-and-method-names", "var(--glyph-inverted-cyan)"),
+      ("other-instance-variables-and-globals", "var(--glyph-inverted-cyan)"),
+      ("project-instance-variables-and-globals", "var(--glyph-inverted-cyan)"),
+      ("strings", "var(--glyph-inverted-lime)"),
+      ("characters", "var(--glyph-inverted-pink)"),
+      ("numbers", "var(--glyph-inverted-indigo)"),
+      ("other-type-names", "var(--glyph-inverted-indigo)"),
+      ("project-type-names", "var(--glyph-inverted-indigo)"),
+      ("other-class-names", "var(--glyph-inverted-indigo)"),
+      ("project-class-names", "var(--glyph-inverted-indigo)"),
+      ("type-declarations", "var(--glyph-inverted-indigo)"),
+      ("preprocessor-statements", "var(--glyph-inverted-violet)"),
+      ("other-preprocessor-macros", "var(--glyph-inverted-violet)"),
+      ("project-preprocessor-macros", "var(--glyph-inverted-violet)"),
+      ("other-declarations", "var(--glyph-inverted-violet)"),
+      ("other-constants", "var(--glyph-inverted-mint)"),
+      ("project-constants", "var(--glyph-inverted-mint)"),
+      ("comments", "var(--color-gray-inverted)"),
+      ("documentation-markup", "var(--color-gray-inverted)"),
+      ("documentation-markup-keywords", "var(--color-gray-inverted)"),
+      ("addition", "var(--glyph-inverted-green)"),
+      ("deletion", "var(--glyph-inverted-red)"),
+      ("urls", "var(--glyph-inverted-blue)"),
+    ]
+    for (role, value) in syntaxRoles {
+      customProperty("--color-syntax-\(role)", value)
     }
   }
 #endif
