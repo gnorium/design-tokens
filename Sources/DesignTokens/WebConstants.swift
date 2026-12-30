@@ -71,14 +71,6 @@ public let shadowAlpha: CSS.Color = `var`("--shadow-alpha")
 public let backdropLight: CSS.Color = `var`("--backdrop-light")
 public let backdropDark: CSS.Color = `var`("--backdrop-dark")
 
-// MARK: - Source: Background Layers (Dark Mode)
-public let backgroundPrimary: CSS.Color = `var`("--background-primary")
-public let backgroundLayer1: CSS.Color = `var`("--background-layer1")
-public let backgroundLayer2: CSS.Color = `var`("--background-layer2")
-public let backdrop: CSS.Color = `var`("--backdrop")
-public let sidebar: CSS.Color = `var`("--sidebar")
-public let separator: CSS.Color = `var`("--separator")
-
 // MARK: - Applied: Text/Foreground
 public let colorBase: CSS.Color = `var`("--color-base")
 public let colorBaseFixed: CSS.Color = `var`("--color-base-fixed")
@@ -364,16 +356,8 @@ public let backgroundColorTransparent: CSS.Color = `var`("--background-color-tra
 public let backgroundColorBackdropLight: CSS.Color = `var`("--background-color-backdrop-light")
 public let backgroundColorBackdropDark: CSS.Color = `var`("--background-color-backdrop-dark")
 public let backgroundColorBackdropDarkFixed: CSS.Color = `var`("--background-color-backdrop-dark-fixed")
-public let backgroundColorButtonQuietHover: CSS.Color = `var`(
-  "--background-color-button-quiet-hover")
-public let backgroundColorButtonQuietActive: CSS.Color = `var`(
-  "--background-color-button-quiet-active")
 public let backgroundColorInputBinaryChecked: CSS.Color = `var`(
   "--background-color-input-binary-checked")
-public let backgroundColorTabListItemFramedHover: CSS.Color = `var`(
-  "--background-color-tab-list-item-framed-hover")
-public let backgroundColorTabListItemFramedActive: CSS.Color = `var`(
-  "--background-color-tab-list-item-framed-active")
 
 // MARK: - Applied: HIG Background Colors
 // Red

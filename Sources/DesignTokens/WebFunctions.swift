@@ -262,14 +262,6 @@
     customProperty("--glyph", .white)
     customProperty("--glyph-fixed", .black)
 
-    // Background Layers
-    customProperty("--background-primary", oklch(0.17, 0.003, 260))
-    customProperty("--background-layer1", oklch(0.27, 0.004, 260))
-    customProperty("--background-layer2", oklch(0.34, 0.005, 260))
-    customProperty("--backdrop", rgba(10, 10, 10, 0.8))
-    customProperty("--sidebar", oklch(0.20, 0.003, 260))
-    customProperty("--separator", oklch(0.28, 0.004, 260))
-
     // Semantic bridge for unified applied function
     customProperty("--border-muted", oklch(0.17, 0.003, 260))
     customProperty("--border-emphasis", oklch(0.96, 0.003, 260))
@@ -300,14 +292,6 @@
     // Glyph (text hierarchy—increased contrast)
     customProperty("--glyph", .white)
     customProperty("--glyph-fixed", .black)
-
-    // Background Layers
-    customProperty("--background-primary", oklch(0.17, 0.003, 260))
-    customProperty("--background-layer1", oklch(0.27, 0.004, 260))
-    customProperty("--background-layer2", oklch(0.34, 0.005, 260))
-    customProperty("--backdrop", rgba(10, 10, 10, 0.85))
-    customProperty("--sidebar", oklch(0.20, 0.003, 260))
-    customProperty("--separator", oklch(0.28, 0.004, 260))
 
     // Semantic bridge for unified applied function
     customProperty("--border-muted", oklch(0.20, 0.004, 260))
@@ -569,11 +553,7 @@
     // The light theme's dark backdrop in every theme: a scrim that darkens
     // whatever the theme (an image editor's dim outside a selection).
     customProperty("--background-color-backdrop-dark-fixed", rgba(0, 0, 0, 0.65))
-    customProperty("--background-color-button-quiet-hover", rgba(0, 24, 73, 0.027))
-    customProperty("--background-color-button-quiet-active", rgba(0, 24, 73, 0.082))
     customProperty("--background-color-input-binary-checked", fillBlue)
-    customProperty("--background-color-tab-list-item-framed-hover", rgba(255, 255, 255, 0.3))
-    customProperty("--background-color-tab-list-item-framed-active", rgba(255, 255, 255, 0.65))
     customProperty("--opacity-icon-base", 0.87)
     customProperty("--opacity-icon-base-hover", 0.74)
     customProperty("--opacity-icon-base-selected", 1)
@@ -839,6 +819,7 @@
       ("addition", "var(--glyph-inverted-green)"),
       ("deletion", "var(--glyph-inverted-red)"),
       ("urls", "var(--glyph-inverted-blue)"),
+      ("highlighted", "color-mix(in srgb, var(--glyph-inverted-blue) calc(var(--opacity-low) * 100%), transparent)"),
     ]
     for (role, value) in syntaxRoles {
       customProperty("--color-syntax-\(role)", value)
