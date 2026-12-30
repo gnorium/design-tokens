@@ -5,21 +5,21 @@ import Foundation
 import WebTypes
 import XCTest
 
-/// Wave 58 `WP-58H` (`F85`–`F87`) regression and design-lock tests for `DesignTokens`:
+/// Regression and design-lock tests for `DesignTokens`:
 /// - Hard design lock: exact stability of all 12 OKLCH hues, all 48 chromatic
 ///   scheme entries, gray scheme entries, all four neutral ramps, APCA Lc 60/75
 ///   targets, and exact `#0095EF` light link color.
-/// - `F85`: APCA solver brackets both signed contrast branches so dark gray
+/// - APCA solver brackets both signed contrast branches so dark gray
 ///   pages (e.g. `on: 32`) solve on the light-on-dark branch rather than
 ///   collapsing toward black, while preserving black/white scheme results and
 ///   saturating only when neither branch can meet the target.
-/// - `F86`: `srgbMaxChroma` routes directly through `NamedColors.maxChroma`,
+/// - `srgbMaxChroma` routes directly through `NamedColors.maxChroma`,
 ///   returning exact `0` at endpoints (`L = 0, H = 30`, `L = 1`, out-of-range,
 ///   nonfinite) and keeping every linear sRGB channel strictly within `[0, 1]`.
-/// - `F87`: `ExtremeColors.RGB` normalizes nonfinite channels (`NaN`, `±∞`) to
+/// - `ExtremeColors.RGB` normalizes nonfinite channels (`NaN`, `±∞`) to
 ///   `0.0` and clamps finite channels to `[0.0, 1.0]` before CSS serialization,
 ///   and `RGB(validatingR:g:b:)` rejects nonfinite inputs.
-final class Wave58DesignTokensAPCAAndGamutTests: XCTestCase {
+final class DesignTokensAPCAAndGamutTests: XCTestCase {
 
   // MARK: - Helpers
 
@@ -277,10 +277,10 @@ final class Wave58DesignTokensAPCAAndGamutTests: XCTestCase {
     }
   }
 
-  // MARK: - F85: APCA Dual-Branch Polarity Solving
+  // MARK: - APCA Dual-Branch Polarity Solving
 
   func testF85APCASolverSelectsLightOnDarkBranchForDarkGrayPages() {
-    // Exact audit counterexample: gray at |SAPC| = 62.7 (Lc 60) on dark gray page 32.
+    // Counterexample: gray at |SAPC| = 62.7 (Lc 60) on dark gray page 32.
     let grayOn32 = NamedColors.color(.gray, apca: 62.7, on: 32)
     XCTAssertGreaterThan(grayOn32.l, 0.5, "Must solve lighter than dark-gray background 32, not collapse toward black")
     let signedGraySAPC = Self.exactGraySAPC(grayOn32, on: 32)
@@ -370,10 +370,10 @@ final class Wave58DesignTokensAPCAAndGamutTests: XCTestCase {
     }
   }
 
-  // MARK: - F86: sRGB Gamut Solver Unification, Endpoints & Strict Channel Bounds
+  // MARK: - sRGB Gamut Solver Unification, Endpoints & Strict Channel Bounds
 
   func testF86SRGBGamutSolversParityEndpointsAndChannelBounds() {
-    // Exact audit counterexample: L = 0, H = 30 must return 0 chroma with zero negative RGB component.
+    // Counterexample: L = 0, H = 30 must return 0 chroma with zero negative RGB component.
     let endpointWeb = srgbMaxChroma(l: 0.0, h: 30.0)
     let endpointCanonical = NamedColors.maxChroma(l: 0.0, h: 30.0)
     XCTAssertEqual(endpointWeb, 0.0)
@@ -430,10 +430,10 @@ final class Wave58DesignTokensAPCAAndGamutTests: XCTestCase {
     XCTAssertTrue(peakRGB.r >= 0 && peakRGB.r <= 1 && peakRGB.g >= 0 && peakRGB.g <= 1 && peakRGB.b >= 0 && peakRGB.b <= 1)
   }
 
-  // MARK: - F87: ExtremeColors Nonfinite RGB Normalization & Validation
+  // MARK: - ExtremeColors Nonfinite RGB Normalization & Validation
 
   func testF87ExtremeColorsNonfiniteRGBNormalizationAndValidation() {
-    // Exact audit counterexample: NaN channel never traps during CSS generation.
+    // Counterexample: NaN channel never traps during CSS generation.
     let nanRed = ExtremeColors.RGB(r: .nan, g: 0, b: 0)
     XCTAssertEqual(nanRed, .black)
     XCTAssertEqual(nanRed.cssColor.value, "black")
