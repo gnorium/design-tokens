@@ -625,20 +625,23 @@
     customProperty("--min-height-toggle-switch", px(28))
     customProperty("--max-height-chip", rem(1.375))
     // MARK: Links
+    let extremeMix = { (color: String, share: Int) in
+      "color-mix(in oklab, \(color) \(share)%, var(--extreme))"
+    }
     customProperty("--color-link", glyphBlue)
-    customProperty("--color-link-hover", glyphColor(from: glyphBlue, lShift: glyphLHoverOffset))
-    customProperty("--color-link-active", glyphColor(from: glyphBlue, lShift: glyphLActiveOffset))
+    customProperty("--color-link-hover", extremeMix("var(--glyph-blue)", 80))
+    customProperty("--color-link-active", extremeMix("var(--glyph-blue)", 65))
     customProperty("--color-link-focus", glyphBlue)
     customProperty("--color-link-visited", glyphOrange)
-    customProperty("--color-link-visited-hover", glyphColor(from: glyphOrange, lShift: glyphLHoverOffset))
-    customProperty("--color-link-visited-active", glyphColor(from: glyphOrange, lShift: glyphLActiveOffset))
+    customProperty("--color-link-visited-hover", extremeMix("var(--glyph-orange)", 80))
+    customProperty("--color-link-visited-active", extremeMix("var(--glyph-orange)", 65))
     customProperty("--color-link-red", glyphRed)
-    customProperty("--color-link-red-hover", glyphColor(from: glyphRed, lShift: glyphLHoverOffset))
-    customProperty("--color-link-red-active", glyphColor(from: glyphRed, lShift: glyphLActiveOffset))
+    customProperty("--color-link-red-hover", extremeMix("var(--glyph-red)", 80))
+    customProperty("--color-link-red-active", extremeMix("var(--glyph-red)", 65))
     customProperty("--color-link-red-focus", glyphBlue)
     customProperty("--color-link-red-visited", glyphPink)
-    customProperty("--color-link-red-visited-hover", glyphColor(from: glyphPink, lShift: glyphLHoverOffset))
-    customProperty("--color-link-red-visited-active", glyphColor(from: glyphPink, lShift: glyphLActiveOffset))
+    customProperty("--color-link-red-visited-hover", extremeMix("var(--glyph-pink)", 80))
+    customProperty("--color-link-red-visited-active", extremeMix("var(--glyph-pink)", 65))
     // Inverted surface links and semantic tones (opposite polarity at the same contrast level;
     // hover/active mix toward `--extreme-inverted` so contrast increases on inverted surfaces).
     let invertedMix = { (color: String, share: Int) in
@@ -735,24 +738,23 @@
       let glyph = name == "gray" ? "var(--gray-glyph)" : "var(--glyph-\(name))"
       let fill = name == "gray" ? "var(--gray-fill)" : "var(--fill-\(name))"
       let subtle = name == "gray" ? "var(--gray-fill-subtle)" : "var(--fill-\(name)-subtle)"
-      let mix = { (color: String, share: Int) in "color-mix(in oklab, \(color) \(share)%, var(--extreme))" }
       let subtleMix = { (share: Int) in "color-mix(in oklab, \(subtle) \(share)%, \(fill))" }
       customProperty("--color-\(name)", glyph)
-      customProperty("--color-\(name)-hover", mix(glyph, 80))
-      customProperty("--color-\(name)-active", mix(glyph, 65))
+      customProperty("--color-\(name)-hover", extremeMix(glyph, 80))
+      customProperty("--color-\(name)-active", extremeMix(glyph, 65))
       customProperty("--color-\(name)-focus", glyphBlue)
       customProperty("--background-color-\(name)", fill)
-      customProperty("--background-color-\(name)-hover", mix(fill, 85))
-      customProperty("--background-color-\(name)-active", mix(fill, 70))
+      customProperty("--background-color-\(name)-hover", extremeMix(fill, 85))
+      customProperty("--background-color-\(name)-active", extremeMix(fill, 70))
       customProperty("--background-color-\(name)-focus", fill)
       customProperty("--background-color-\(name)-subtle", subtle)
       customProperty("--background-color-\(name)-subtle-hover", subtleMix(94))
       customProperty("--background-color-\(name)-subtle-active", subtleMix(88))
       customProperty("--border-color-\(name)", fill)
-      customProperty("--border-color-\(name)-hover", mix(fill, 85))
-      customProperty("--border-color-\(name)-active", mix(fill, 70))
+      customProperty("--border-color-\(name)-hover", extremeMix(fill, 85))
+      customProperty("--border-color-\(name)-active", extremeMix(fill, 70))
       customProperty("--border-color-\(name)-focus", glyphBlue)
-      customProperty("--box-shadow-color-\(name)-active", mix(glyph, 65))
+      customProperty("--box-shadow-color-\(name)-active", extremeMix(glyph, 65))
       customProperty("--box-shadow-color-\(name)-focus", glyphBlue)
       customProperty("--outline-color-\(name)-focus", glyphBlue)
       customProperty("--border-\(name)", "\(borderWidthBase.value) solid var(--border-color-\(name))")

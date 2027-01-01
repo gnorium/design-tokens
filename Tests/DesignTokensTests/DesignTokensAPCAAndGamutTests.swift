@@ -202,6 +202,104 @@ final class DesignTokensAPCAAndGamutTests: XCTestCase {
     XCTAssertEqual(decls["--glyph-blue"], NamedColors.css(.blue, .light))
   }
 
+  func testStandardLinkHoverAndActiveTokensUseOklabExtremeMix() {
+    let rendered = CSSBuilder.render {
+      pseudoClass(.root) {
+        AppliedTokensCSS()
+      }
+    }
+    let decls = Self.customProperties(in: rendered)
+
+    let expectedStandardLinks:
+      [(token: String, expectedValue: String, constant: CSS.Color, matchingNamedToken: String?)] = [
+        ("--color-link", "var(--glyph-blue)", colorLink, "--color-blue"),
+        (
+          "--color-link-hover",
+          "color-mix(in oklab, var(--glyph-blue) 80%, var(--extreme))",
+          colorLinkHover,
+          "--color-blue-hover"
+        ),
+        (
+          "--color-link-active",
+          "color-mix(in oklab, var(--glyph-blue) 65%, var(--extreme))",
+          colorLinkActive,
+          "--color-blue-active"
+        ),
+        ("--color-link-focus", "var(--glyph-blue)", colorLinkFocus, nil),
+        ("--color-link-visited", "var(--glyph-orange)", colorLinkVisited, "--color-orange"),
+        (
+          "--color-link-visited-hover",
+          "color-mix(in oklab, var(--glyph-orange) 80%, var(--extreme))",
+          colorLinkVisitedHover,
+          "--color-orange-hover"
+        ),
+        (
+          "--color-link-visited-active",
+          "color-mix(in oklab, var(--glyph-orange) 65%, var(--extreme))",
+          colorLinkVisitedActive,
+          "--color-orange-active"
+        ),
+        ("--color-link-red", "var(--glyph-red)", colorLinkRed, "--color-red"),
+        (
+          "--color-link-red-hover",
+          "color-mix(in oklab, var(--glyph-red) 80%, var(--extreme))",
+          colorLinkRedHover,
+          "--color-red-hover"
+        ),
+        (
+          "--color-link-red-active",
+          "color-mix(in oklab, var(--glyph-red) 65%, var(--extreme))",
+          colorLinkRedActive,
+          "--color-red-active"
+        ),
+        ("--color-link-red-focus", "var(--glyph-blue)", colorLinkRedFocus, nil),
+        ("--color-link-red-visited", "var(--glyph-pink)", colorLinkRedVisited, "--color-pink"),
+        (
+          "--color-link-red-visited-hover",
+          "color-mix(in oklab, var(--glyph-pink) 80%, var(--extreme))",
+          colorLinkRedVisitedHover,
+          "--color-pink-hover"
+        ),
+        (
+          "--color-link-red-visited-active",
+          "color-mix(in oklab, var(--glyph-pink) 65%, var(--extreme))",
+          colorLinkRedVisitedActive,
+          "--color-pink-active"
+        ),
+      ]
+
+    for spec in expectedStandardLinks {
+      let actual = decls[spec.token]
+      XCTAssertEqual(actual, spec.expectedValue, spec.token)
+      XCTAssertEqual(spec.constant.value, "var(\(spec.token))", spec.token)
+      XCTAssertFalse(
+        actual?.contains("oklch(from") ?? true,
+        "\(spec.token) must not use relative oklch(from ...) lightness shifts"
+      )
+      XCTAssertFalse(
+        actual?.contains("--glyph-l-") ?? true,
+        "\(spec.token) must not depend on --glyph-l-*-offset"
+      )
+      if let namedToken = spec.matchingNamedToken {
+        XCTAssertEqual(actual, decls[namedToken], "\(spec.token) must match \(namedToken)")
+      }
+    }
+
+    let expectedInvertedLinks: [(String, String)] = [
+      ("--color-link-inverted-hover", "color-mix(in oklab, var(--glyph-inverted-blue) 80%, var(--extreme-inverted))"),
+      ("--color-link-inverted-active", "color-mix(in oklab, var(--glyph-inverted-blue) 65%, var(--extreme-inverted))"),
+      ("--color-link-inverted-visited-hover", "color-mix(in oklab, var(--glyph-inverted-orange) 80%, var(--extreme-inverted))"),
+      ("--color-link-inverted-visited-active", "color-mix(in oklab, var(--glyph-inverted-orange) 65%, var(--extreme-inverted))"),
+      ("--color-link-red-inverted-hover", "color-mix(in oklab, var(--glyph-inverted-red) 80%, var(--extreme-inverted))"),
+      ("--color-link-red-inverted-active", "color-mix(in oklab, var(--glyph-inverted-red) 65%, var(--extreme-inverted))"),
+      ("--color-link-red-inverted-visited-hover", "color-mix(in oklab, var(--glyph-inverted-pink) 80%, var(--extreme-inverted))"),
+      ("--color-link-red-inverted-visited-active", "color-mix(in oklab, var(--glyph-inverted-pink) 65%, var(--extreme-inverted))"),
+    ]
+    for (token, expectedValue) in expectedInvertedLinks {
+      XCTAssertEqual(decls[token], expectedValue, token)
+    }
+  }
+
   func testDesignLockAllFourNeutralRampsAndCurrentLineGray() {
     let expectedRamps: [NamedColors.Scheme: [NamedColors.Neutral: Int]] = [
       .light: [
